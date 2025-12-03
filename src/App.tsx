@@ -252,7 +252,7 @@ export default function App() {
         {/* main content */}
         <div className="relative min-h-0 flex-1">
           {viewMode === "WORKBENCH" && (
-            <div className="animate-in fade-in h-full duration-300">
+            <div className="animate-in fade-in slide-in-from-left-2 h-full duration-200">
               <ResizablePanelGroup direction="horizontal" className="h-full">
                 {/* left: editor */}
                 <ResizablePanel defaultSize={50} minSize={30}>
@@ -286,13 +286,13 @@ export default function App() {
           )}
 
           {viewMode === "TERMINAL" && (
-            <div className="animate-in fade-in h-full w-full bg-black duration-300">
+            <div className="animate-in fade-in h-full w-full bg-black duration-200">
               <Terminal output={output} isRunning={isRunning} onClear={clearOutput} />
             </div>
           )}
 
           {viewMode === "MANUAL" && (
-            <div className="animate-in fade-in h-full w-full duration-300">
+            <div className="animate-in fade-in slide-in-from-right-2 h-full w-full duration-200">
               <Manual />
             </div>
           )}

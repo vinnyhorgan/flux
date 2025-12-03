@@ -42,9 +42,7 @@ export function Registers({ state }: RegistersProps) {
             <div
               key={i}
               className={`flex items-center justify-between gap-1 rounded px-1.5 py-0.5 transition-all duration-300 ${
-                isChanged
-                  ? "bg-primary/20 shadow-[0_0_8px_rgba(74,222,128,0.2)]"
-                  : "hover:bg-white/5"
+                isChanged ? "bg-primary/20" : "hover:bg-white/5"
               } `}
             >
               <span
@@ -53,7 +51,7 @@ export function Registers({ state }: RegistersProps) {
                 {label}
               </span>
               <span
-                className={`text-xs font-bold transition-colors ${isChanged ? "text-white drop-shadow-[0_0_4px_var(--primary)]" : "text-primary/80"}`}
+                className={`text-xs font-bold transition-colors ${isChanged ? "text-white" : "text-primary/80"}`}
               >
                 {formatHex(val)}
               </span>

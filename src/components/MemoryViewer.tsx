@@ -10,7 +10,7 @@ interface MemoryViewerProps {
   sp: number;
 }
 
-const ROW_HEIGHT = 28; // increased from 24 for chunkier feel
+const ROW_HEIGHT = 32;
 const BYTES_PER_ROW = 8;
 const TOTAL_MEMORY = 65536;
 const TOTAL_ROWS = TOTAL_MEMORY / BYTES_PER_ROW;
@@ -100,7 +100,7 @@ export function MemoryViewer({ cpu, pc, sp }: MemoryViewerProps) {
             onClick={() => setFollowMode("PC")}
             className={`flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-bold tracking-wide lowercase transition-all duration-300 ${
               followMode === "PC"
-                ? "bg-primary text-black shadow-[0_0_8px_rgba(74,222,128,0.4)]"
+                ? "bg-primary text-black"
                 : "text-muted-foreground hover:text-primary hover:bg-primary/10 bg-black/40"
             }`}
           >
@@ -110,7 +110,7 @@ export function MemoryViewer({ cpu, pc, sp }: MemoryViewerProps) {
             onClick={() => setFollowMode("SP")}
             className={`flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-bold tracking-wide lowercase transition-all duration-300 ${
               followMode === "SP"
-                ? "bg-amber-500 text-black shadow-[0_0_8px_rgba(245,158,11,0.4)]"
+                ? "bg-amber-500 text-black"
                 : "text-muted-foreground bg-black/40 hover:bg-amber-500/10 hover:text-amber-400"
             }`}
           >
@@ -138,7 +138,7 @@ export function MemoryViewer({ cpu, pc, sp }: MemoryViewerProps) {
       {/* virtual scroll container */}
       <div
         ref={containerRef}
-        className="custom-scrollbar flex-1 overflow-y-scroll"
+        className="custom-scrollbar flex-1 overflow-y-scroll p-3"
         style={{ scrollbarGutter: "stable" }}
         onScroll={(e) => {
           setScrollTop(e.currentTarget.scrollTop);
@@ -147,50 +147,46 @@ export function MemoryViewer({ cpu, pc, sp }: MemoryViewerProps) {
       >
         <div className="relative w-full" style={{ height: `${TOTAL_ROWS * ROW_HEIGHT}px` }}>
           <div
-            className="absolute top-0 right-0 left-0 px-3"
+            className="absolute top-0 right-0 left-0"
             style={{ transform: `translateY(${offsetY}px)` }}
           >
             {rows.map((row) => (
               <div
                 key={row.addr}
-                className="hover:bg-primary/5 group flex h-[28px] items-center gap-4 rounded px-2 transition-colors"
+                className="hover:bg-primary/5 group flex h-[32px] items-center gap-3 rounded px-2 transition-colors"
               >
                 {/* address */}
-                <span className="text-muted-foreground/40 group-hover:text-muted-foreground/60 w-14 shrink-0 text-xs font-bold transition-colors select-none">
+                <span className="text-muted-foreground/40 group-hover:text-muted-foreground/60 w-12 shrink-0 text-xs font-bold transition-colors select-none">
                   {formatHex(row.addr)}
                 </span>
 
-                {/* data bytes */}
-                <div className="flex flex-1 gap-2.5">
+                {/* data bytes - grid layout */}
+                <div className="grid flex-1 grid-cols-8 gap-1.5">
                   {row.cols.map((col) => {
                     let bgClass = "bg-black/40";
                     let textClass = "text-muted-foreground/50";
-                    let borderClass = "border-2 border-primary/10";
 
                     // highlight non-zero values
                     if (col.val !== 0) {
                       bgClass = "bg-primary/10";
                       textClass = "text-primary";
-                      borderClass = "border-2 border-primary/30";
                     }
 
                     // pc highlight (green)
                     if (col.addr === pc) {
-                      bgClass = "bg-primary shadow-[0_0_16px_var(--primary)]";
+                      bgClass = "bg-primary";
                       textClass = "text-black font-extrabold";
-                      borderClass = "border-2 border-primary";
                     }
                     // sp highlight (amber)
                     else if (col.addr === sp) {
-                      bgClass = "bg-amber-500 shadow-[0_0_16px_rgba(245,158,11,0.6)]";
+                      bgClass = "bg-amber-500";
                       textClass = "text-black font-extrabold";
-                      borderClass = "border-2 border-amber-600";
                     }
 
                     return (
                       <span
                         key={col.addr}
-                        className={`flex h-6 w-14 items-center justify-center rounded font-mono text-xs font-bold transition-all duration-200 ${bgClass} ${textClass} ${borderClass} hover:border-primary/60 hover:bg-primary/15`}
+                        className={`flex h-6 items-center justify-center rounded font-mono text-xs font-bold transition-all duration-200 ${bgClass} ${textClass} hover:bg-primary/20`}
                         title={`0x${col.addr.toString(16).toUpperCase().padStart(4, "0")}`}
                       >
                         {formatHex(col.val)}

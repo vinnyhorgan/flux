@@ -344,8 +344,6 @@
   .custom-scrollbar::-webkit-scrollbar {
     width: 14px;
     background: rgba(0, 0, 0, 0.3);
-    border-left: 1px solid var(--primary);
-    opacity: 0.1;
   }
   .custom-scrollbar::-webkit-scrollbar-thumb {
     background: var(--primary);
@@ -383,36 +381,36 @@
   }
 }
 
-/* manual markdown styling */
+/* manual markdown styling - uses amber for friendly readability */
 .manual-content {
   font-family: "JetBrains Mono", monospace;
-  color: hsl(var(--foreground));
+  color: #d1d5db;
   line-height: 1.7;
 }
 
 .manual-content h1 {
-  color: hsl(var(--primary));
+  color: #fbbf24;
   font-size: 2rem;
   font-weight: bold;
   letter-spacing: 0.05em;
-  border-bottom: 2px solid hsl(var(--primary));
+  border-bottom: 2px solid #fbbf24;
   padding-bottom: 0.5rem;
   margin-top: 2rem;
   margin-bottom: 1.5rem;
 }
 
 .manual-content h2 {
-  color: hsl(var(--primary));
+  color: #fbbf24;
   font-size: 1.5rem;
   font-weight: bold;
   margin-top: 2rem;
   margin-bottom: 1rem;
-  border-left: 4px solid hsl(var(--primary));
+  border-left: 4px solid #fbbf24;
   padding-left: 1rem;
 }
 
 .manual-content h3 {
-  color: hsl(var(--primary));
+  color: #fbbf24;
   font-size: 1.25rem;
   font-weight: bold;
   margin-top: 1.5rem;
@@ -420,7 +418,7 @@
 }
 
 .manual-content h4 {
-  color: hsl(var(--primary));
+  color: #fbbf24;
   font-size: 1.1rem;
   font-weight: bold;
   margin-top: 1rem;
@@ -428,50 +426,49 @@
 }
 
 .manual-content p {
-  color: hsl(var(--muted-foreground));
+  color: #9ca3af;
   margin-bottom: 1rem;
 }
 
 .manual-content strong {
-  color: hsl(var(--primary));
+  color: #fbbf24;
   font-weight: bold;
 }
 
 .manual-content em {
-  color: hsl(var(--primary) / 0.8);
+  color: #fcd34d;
   font-style: italic;
 }
 
 .manual-content code {
-  background: hsl(var(--muted));
-  color: hsl(var(--accent-foreground));
+  background: rgba(251, 191, 36, 0.1);
+  color: #fbbf24;
   padding: 0.2em 0.4em;
   border-radius: 3px;
   font-family: "JetBrains Mono", monospace;
   font-size: 0.9em;
-  border: 1px solid hsl(var(--border));
+  border: 1px solid rgba(251, 191, 36, 0.3);
 }
 
 .manual-content pre {
-  background: hsl(var(--background));
-  border: 2px solid hsl(var(--primary));
+  background: #0a0a0a;
+  border: 2px solid #fbbf24;
   border-radius: 4px;
   padding: 1rem;
   overflow-x: auto;
   margin: 1.5rem 0;
-  box-shadow: 0 0 20px hsl(var(--primary) / 0.1);
 }
 
 .manual-content pre code {
   background: transparent;
   border: none;
   padding: 0;
-  color: hsl(var(--primary));
+  color: #fbbf24;
 }
 
 .manual-content ul,
 .manual-content ol {
-  color: hsl(var(--muted-foreground));
+  color: #9ca3af;
   margin-left: 1.5rem;
   margin-bottom: 1rem;
   padding-left: 0.5rem;
@@ -494,70 +491,70 @@
 }
 
 .manual-content li::marker {
-  color: hsl(var(--primary));
+  color: #fbbf24;
 }
 
 .manual-content blockquote {
-  border-left: 4px solid hsl(var(--accent));
-  background: hsl(var(--muted));
+  border-left: 4px solid #fbbf24;
+  background: rgba(251, 191, 36, 0.05);
   padding: 1rem;
   margin: 1rem 0;
-  color: hsl(var(--muted-foreground));
+  color: #9ca3af;
 }
 
 .manual-content blockquote p {
-  color: hsl(var(--muted-foreground));
+  color: #9ca3af;
   margin: 0;
 }
 
 .manual-content blockquote strong {
-  color: hsl(var(--accent-foreground));
+  color: #fbbf24;
 }
 
 .manual-content table {
   width: 100%;
   border-collapse: collapse;
   margin: 1.5rem 0;
-  background: hsl(var(--background));
-  border: 2px solid hsl(var(--primary) / 0.5);
+  background: #0a0a0a;
+  border: 2px solid rgba(251, 191, 36, 0.5);
   border-radius: 4px;
   overflow: hidden;
 }
 
 .manual-content thead {
-  background: hsl(var(--primary) / 0.2);
+  background: rgba(251, 191, 36, 0.2);
 }
 
 .manual-content th {
-  background: hsl(var(--primary) / 0.3);
-  color: hsl(var(--primary));
+  background: rgba(251, 191, 36, 0.3);
+  color: #fbbf24;
   font-weight: bold;
   padding: 0.75rem;
   text-align: left;
-  border: 1px solid hsl(var(--primary) / 0.3);
+  border: 1px solid rgba(251, 191, 36, 0.3);
 }
 
 .manual-content td {
-  color: hsl(var(--muted-foreground));
+  color: #9ca3af;
   padding: 0.75rem;
-  border: 1px solid hsl(var(--primary) / 0.2);
+  border: 1px solid rgba(251, 191, 36, 0.2);
 }
 
 .manual-content tbody tr:nth-child(even) {
-  background: hsl(var(--muted) / 0.3);
+  background: rgba(251, 191, 36, 0.05);
 }
 
 .manual-content tbody tr:nth-child(odd) {
-  background: hsl(var(--background));
+  background: #0a0a0a;
 }
 
 .manual-content tbody tr:hover {
-  background: hsl(var(--primary) / 0.1);
+  background: rgba(251, 191, 36, 0.1);
 }
 
 .manual-content hr {
   border: none !important;
-  border-top: 2px solid hsl(var(--primary) / 0.3) !important;
+  border-top: 2px solid rgba(251, 191, 36, 0.3) !important;
   margin: 2rem 0;
   background: transparent;
   height: 2px;

@@ -253,20 +253,15 @@ export function CodeEditor({ value, onChange }: CodeEditorProps) {
   useEffect(() => {
     try {
       const saved = localStorage.getItem("flux16-code");
-      if (saved && saved.trim() && saved !== value) {
-        hasLoadedFromStorage.current = false;
+      if (saved && saved.trim()) {
         onChange(saved);
-        // allow saves after a short delay
-        setTimeout(() => {
-          hasLoadedFromStorage.current = true;
-        }, 100);
-      } else {
-        hasLoadedFromStorage.current = true;
       }
+      hasLoadedFromStorage.current = true;
     } catch {
       hasLoadedFromStorage.current = true;
     }
-  }, [onChange, value]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleCopy = async () => {
     await navigator.clipboard.writeText(value);
@@ -285,9 +280,6 @@ export function CodeEditor({ value, onChange }: CodeEditorProps) {
       <div className="border-primary/10 flex h-10 shrink-0 items-center justify-between border-b bg-black/40 px-4 backdrop-blur-sm">
         <div className="flex items-center gap-3">
           <FileCode size={18} className="text-primary" />
-          <span className="text-muted-foreground font-mono text-sm font-bold tracking-wide lowercase">
-            main.asm
-          </span>
           <div
             className={`h-2.5 w-2.5 rounded-full transition-all duration-300 ${isModified ? "bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.8)]" : "bg-primary/30"}`}
           />
