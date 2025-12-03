@@ -1,0 +1,370 @@
+@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&family=VT323&display=swap");
+
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-mono: "JetBrains Mono", monospace;
+  --font-vt: "VT323", monospace;
+
+  /* FIXED: Restored the "Tech Sharp" radius (4px) */
+  --radius: 0.25rem;
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: calc(var(--radius) - 1px);
+  --radius-lg: calc(var(--radius) + 2px);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
+
+:root {
+  /* FLUX-16 PALETTE */
+  --background: oklch(0.05 0 0);
+  --foreground: oklch(0.87 0.29 142);
+  --card: oklch(0.1 0 0);
+  --card-foreground: oklch(0.87 0.29 142);
+  --popover: oklch(0.05 0 0);
+  --popover-foreground: oklch(0.87 0.29 142);
+  --primary: oklch(0.87 0.29 142);
+  --primary-foreground: oklch(0.05 0 0);
+  --secondary: oklch(0.2 0.1 142);
+  --secondary-foreground: oklch(0.87 0.29 142);
+  --muted: oklch(0.2 0.05 142);
+  --muted-foreground: oklch(0.6 0.1 142);
+  --accent: oklch(0.2 0.1 142);
+  --accent-foreground: oklch(0.87 0.29 142);
+  --destructive: oklch(0.6 0.25 27);
+  --destructive-foreground: oklch(0.98 0 0);
+  --border: oklch(0.3 0.1 142);
+  --input: oklch(0.3 0.1 142);
+  --ring: oklch(0.87 0.29 142);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground font-mono antialiased;
+  }
+}
+
+/* YOUR CRT EFFECTS */
+@layer components {
+  .crt-screen {
+    /* Apply 3D perspective for depth */
+    transform-style: preserve-3d;
+    /* Barrel distortion using CSS clip-path approximation */
+    clip-path: inset(0 round 4px);
+  }
+
+  .crt-screen > * {
+    /* Apply actual barrel distortion to all child layers */
+    transform: perspective(400px) rotateY(0deg) scaleY(0.98) translateZ(-20px);
+    transform-style: preserve-3d;
+    backface-visibility: hidden;
+    /* Optimize rendering */
+    will-change: transform;
+  }
+
+  /* CRT WARM-UP ANIMATION - smooth fade from center, no flash */
+  .crt-warmup {
+    animation: warmup 1s ease-out forwards;
+    will-change: opacity, filter;
+  }
+
+  @keyframes warmup {
+    0% {
+      opacity: 0;
+      filter: brightness(0.3) blur(2px);
+    }
+    30% {
+      opacity: 0.3;
+      filter: brightness(0.4) blur(1.5px);
+    }
+    60% {
+      opacity: 0.7;
+      filter: brightness(0.7) blur(0.8px);
+    }
+    100% {
+      opacity: 1;
+      filter: brightness(1) blur(0px);
+    }
+  }
+
+  /* SUBTLE SCREEN WOBBLE - REMOVED (too distracting) */
+  /* 
+  .crt-wobble {
+    animation: wobble 0.15s ease-in-out infinite alternate;
+  }
+
+  @keyframes wobble {
+    0% {
+      transform: translateX(0px);
+    }
+    100% {
+      transform: translateX(0.5px);
+    }
+  }
+  */
+
+  /* STATIC NOISE EFFECT */
+  .crt-static {
+    @apply pointer-events-none absolute inset-0 z-[25];
+    background-image:
+      repeating-linear-gradient(
+        0deg,
+        transparent 0px,
+        rgba(74, 222, 128, 0.03) 1px,
+        transparent 2px
+      ),
+      repeating-linear-gradient(
+        90deg,
+        transparent 0px,
+        rgba(74, 222, 128, 0.03) 1px,
+        transparent 2px
+      );
+    animation: static-noise 0.1s infinite;
+    opacity: 0.4;
+  }
+
+  @keyframes static-noise {
+    0% {
+      background-position:
+        0px 0px,
+        0px 0px;
+      opacity: 0.4;
+    }
+    50% {
+      background-position:
+        3px 5px,
+        5px 3px;
+      opacity: 0.3;
+    }
+    100% {
+      background-position:
+        -3px -5px,
+        -5px -3px;
+      opacity: 0.5;
+    }
+  }
+
+  .crt-screen::before {
+    content: "";
+    position: absolute;
+    inset: -2px;
+    z-index: 30;
+    pointer-events: none;
+    /* Enhanced barrel distortion effect on edges */
+    background: radial-gradient(
+      ellipse 100% 100% at center,
+      transparent 0%,
+      transparent 60%,
+      rgba(0, 0, 0, 0.1) 75%,
+      rgba(0, 0, 0, 0.3) 90%,
+      rgba(0, 0, 0, 0.5) 100%
+    );
+    /* CRT glass reflection with curvature */
+    box-shadow:
+      inset 0 0 80px rgba(74, 222, 128, 0.04),
+      inset 0 0 40px rgba(74, 222, 128, 0.03),
+      inset 20px 0 40px rgba(74, 222, 128, 0.01),
+      inset -20px 0 40px rgba(74, 222, 128, 0.01);
+    border-radius: 4px;
+    /* Simulate curved glass */
+    transform: translateZ(10px) scale(1.02);
+  }
+
+  /* Add curved shadow overlay to emphasize bulge */
+  .crt-screen::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: radial-gradient(
+      ellipse 120% 130% at 50% 50%,
+      transparent 0%,
+      transparent 55%,
+      rgba(0, 0, 0, 0.03) 70%,
+      rgba(0, 0, 0, 0.08) 85%,
+      rgba(0, 0, 0, 0.15) 100%
+    );
+    mix-blend-mode: multiply;
+  }
+
+  .crt-bulge {
+    @apply pointer-events-none absolute inset-0 z-[8];
+    /* More aggressive screen bulge */
+    background: radial-gradient(
+      ellipse 110% 110% at center,
+      rgba(74, 222, 128, 0.02) 0%,
+      transparent 100%
+    );
+    /* Simulate center bulge */
+    transform: scale(1.02, 1.02) translateZ(5px);
+    filter: blur(1px);
+  }
+
+  .crt-glow {
+    @apply pointer-events-none absolute inset-0 z-[5];
+    background: radial-gradient(
+      ellipse at center,
+      rgba(74, 222, 128, 0.04) 0%,
+      rgba(74, 222, 128, 0.02) 40%,
+      transparent 70%
+    );
+  }
+
+  .crt-vignette {
+    @apply pointer-events-none absolute inset-0 z-[15];
+    background: radial-gradient(
+      ellipse 90% 90% at center,
+      transparent 0%,
+      transparent 50%,
+      rgba(0, 0, 0, 0.2) 80%,
+      rgba(0, 0, 0, 0.4) 100%
+    );
+  }
+
+  .crt-scanlines {
+    @apply pointer-events-none absolute inset-0 z-20;
+    background:
+      linear-gradient(rgba(74, 222, 128, 0) 50%, rgba(0, 0, 0, 0.4) 50%),
+      linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.04), rgba(0, 0, 255, 0.03));
+    background-size:
+      100% 2px,
+      3px 100%;
+    opacity: 0.6;
+  }
+
+  .crt-flicker {
+    @apply pointer-events-none absolute inset-0 z-10;
+    background: rgba(74, 222, 128, 0.03);
+    opacity: 0;
+    animation: flicker 0.12s infinite;
+  }
+
+  .crt-text {
+    text-shadow:
+      0 0 2px rgba(74, 222, 128, 0.8),
+      0 0 5px rgba(74, 222, 128, 0.6),
+      0 0 10px rgba(74, 222, 128, 0.4),
+      0 0 20px rgba(74, 222, 128, 0.2);
+    /* Add slight blur to simulate phosphor bloom */
+    filter: blur(0.3px);
+    /* Phosphor persistence - slight trailing effect */
+    animation: phosphor-glow 0.05s ease-in-out;
+  }
+
+  @keyframes phosphor-glow {
+    0% {
+      opacity: 0.8;
+    }
+    100% {
+      opacity: 1;
+    }
+  }
+}
+
+@keyframes flicker {
+  0% {
+    opacity: 0.03;
+  }
+  50% {
+    opacity: 0.08;
+  }
+  100% {
+    opacity: 0.03;
+  }
+}
+
+/* CUSTOM SCROLLBARS */
+@layer components {
+  /* Code Editor Scrollbars */
+  .cm-scroller::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+    background: rgba(0, 0, 0, 0.3);
+  }
+  .cm-scroller::-webkit-scrollbar-thumb {
+    background: rgba(74, 222, 128, 0.3);
+    border: 2px solid rgba(0, 0, 0, 0.3);
+    border-radius: 2px;
+  }
+  .cm-scroller::-webkit-scrollbar-thumb:hover {
+    background: rgba(74, 222, 128, 0.5);
+  }
+  .cm-scroller::-webkit-scrollbar-corner {
+    background: rgba(0, 0, 0, 0.3);
+  }
+
+  /* Register View Scrollbars */
+  .no-scrollbar::-webkit-scrollbar {
+    width: 8px;
+    background: rgba(0, 0, 0, 0.3);
+  }
+  .no-scrollbar::-webkit-scrollbar-thumb {
+    background: rgba(74, 222, 128, 0.3);
+    border: 2px solid rgba(0, 0, 0, 0.3);
+    border-radius: 2px;
+  }
+  .no-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: rgba(74, 222, 128, 0.5);
+  }
+
+  /* Memory Viewer Custom Scrollbar - Less Rounded */
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 12px;
+    background: rgba(0, 0, 0, 0.3);
+    border-left: 1px solid rgba(74, 222, 128, 0.1);
+  }
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: rgba(74, 222, 128, 0.3);
+    border: 2px solid rgba(0, 0, 0, 0.3);
+    border-radius: 2px;
+  }
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: rgba(74, 222, 128, 0.5);
+  }
+  .custom-scrollbar::-webkit-scrollbar-corner {
+    background: rgba(0, 0, 0, 0.3);
+  }
+
+  /* Manual Scrollbar */
+  .manual-scrollbar::-webkit-scrollbar {
+    width: 12px;
+    background: rgba(0, 0, 0, 0.3);
+  }
+  .manual-scrollbar::-webkit-scrollbar-thumb {
+    background: rgba(74, 222, 128, 0.3);
+    border: 2px solid rgba(0, 0, 0, 0.3);
+    border-radius: 2px;
+  }
+  .manual-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: rgba(74, 222, 128, 0.5);
+  }
+  .manual-scrollbar::-webkit-scrollbar-corner {
+    background: rgba(0, 0, 0, 0.3);
+  }
+}
