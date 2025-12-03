@@ -192,21 +192,16 @@ isr_ignore:
  * - vim-style monospace display
  */
 export function CodeEditor({ value, onChange }: CodeEditorProps) {
-  const editorRef = useRef<any>(null);
-  const [lineCount, setLineCount] = useState(0);
+  const editorRef = useRef<EditorView | null>(null);
   const [cursorPos, setCursorPos] = useState({ line: 1, col: 1 });
-  const [isModified, setIsModified] = useState(false);
   const [copied, setCopied] = useState(false);
   const [initialValue] = useState(value);
   const hasLoadedFromStorage = useRef(false);
   const lastCursorUpdateRef = useRef(0);
 
-  // calculate line count
-  useEffect(() => {
-    const lines = value.split("\n").length;
-    setLineCount(lines);
-    setIsModified(value !== initialValue);
-  }, [value, initialValue]);
+  // derive line count and modified state from value (no state needed)
+  const lineCount = value.split("\n").length;
+  const isModified = value !== initialValue;
 
   // auto-save to localstorage with debounce
   useEffect(() => {

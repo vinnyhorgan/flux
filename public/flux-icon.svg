@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <defs>
+    <filter id="glow">
+      <feGaussianBlur stdDeviation="2" result="coloredBlur"/>
+      <feMerge>
+        <feMergeNode in="coloredBlur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  
+  <!-- simple lowercase f, vertically centered -->
+  <text 
+    x="50" 
+    y="82" 
+    font-family="monospace" 
+    font-size="80" 
+    font-weight="bold" 
+    fill="#4ade80" 
+    text-anchor="middle"
+    filter="url(#glow)">f</text>
+</svg>

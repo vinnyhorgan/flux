@@ -24,9 +24,11 @@ const INSTRUCTIONS_PER_FRAME = 5000;
  * @returns emulator control interface and current state
  */
 export const useEmulator = () => {
+  // lazy initialization - cpu is created once and never changes
   const cpuRef = useRef<CPU>(new CPU());
+  const cpu = cpuRef.current;
 
-  const [state, setState] = useState<CPUState>(() => cpuRef.current.getState());
+  const [state, setState] = useState<CPUState>(() => cpu.getState());
   const [output, setOutput] = useState<number[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isRunning, setIsRunning] = useState(false);
@@ -62,12 +64,11 @@ export const useEmulator = () => {
 
   // main execution loop
   useEffect(() => {
-    if (!isRunning || cpuRef.current.halted) return;
+    if (!isRunning || cpu.halted) return;
 
     let frameId: number;
 
     const tick = () => {
-      const cpu = cpuRef.current;
       if (cpu.halted) {
         setIsRunning(false);
         return;
@@ -97,13 +98,13 @@ export const useEmulator = () => {
     return () => {
       if (frameId) cancelAnimationFrame(frameId);
     };
-  }, [isRunning, syncState]);
+  }, [isRunning, cpu, syncState]);
 
   const run = useCallback(() => {
-    if (!cpuRef.current.halted) {
+    if (!cpu.halted) {
       setIsRunning(true);
     }
-  }, []);
+  }, [cpu]);
 
   const pause = useCallback(() => {
     setIsRunning(false);
@@ -116,7 +117,6 @@ export const useEmulator = () => {
    * useful for debugging and manual stepping
    */
   const step = useCallback(() => {
-    const cpu = cpuRef.current;
     if (cpu.halted) return;
     try {
       cpu.step();
@@ -138,7 +138,7 @@ export const useEmulator = () => {
       const message = err instanceof Error ? err.message : String(err);
       setError(message);
     }
-  }, []);
+  }, [cpu]);
 
   /**
    * resets the cpu and clears all state
@@ -146,11 +146,11 @@ export const useEmulator = () => {
    */
   const reset = useCallback(() => {
     pause();
-    cpuRef.current.reset();
+    cpu.reset();
     setOutput([]);
-    setState(cpuRef.current.getState());
+    setState(cpu.getState());
     setError(null);
-  }, [pause]);
+  }, [pause, cpu]);
 
   /**
    * assembles source code and loads it into cpu
@@ -163,8 +163,8 @@ export const useEmulator = () => {
       try {
         reset();
         const binary = assemble(source);
-        cpuRef.current.load(binary);
-        setState(cpuRef.current.getState());
+        cpu.load(binary);
+        setState(cpu.getState());
         setError(null);
         return true;
       } catch (err) {
@@ -173,7 +173,7 @@ export const useEmulator = () => {
         return false;
       }
     },
-    [reset]
+    [reset, cpu]
   );
 
   /**
@@ -181,10 +181,13 @@ export const useEmulator = () => {
    * triggers a keyboard interrupt (vector 1)
    * @param char - ascii character code
    */
-  const inputKey = useCallback((char: number): void => {
-    cpuRef.current.stdin.push(char);
-    cpuRef.current.triggerInterrupt(1);
-  }, []);
+  const inputKey = useCallback(
+    (char: number): void => {
+      cpu.stdin.push(char);
+      cpu.triggerInterrupt(1);
+    },
+    [cpu]
+  );
 
   useEffect(() => {
     return () => {
@@ -192,8 +195,9 @@ export const useEmulator = () => {
     };
   }, []);
 
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   return {
-    cpu: cpuRef.current,
+    cpu,
     state,
     output,
     error,

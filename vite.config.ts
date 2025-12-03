@@ -1,15 +1,11 @@
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import path from "path";
-import { defineConfig } from "vite";
 import { visualizer } from "rollup-plugin-visualizer";
+import { defineConfig } from "vite";
 
 export default defineConfig({
-  plugins: [
-    react(),
-    tailwindcss(),
-    visualizer({ open: false, filename: "dist/stats.html" }),
-  ],
+  plugins: [react(), tailwindcss(), visualizer({ open: false, filename: "dist/stats.html" })],
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),

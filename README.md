@@ -1,94 +1,172 @@
 # flux-16 emulator
 
-**a retro-futuristic 16-bit computer emulator with a soul**
+> a retro-futuristic 16-bit computer emulator crafted with obsessive attention to detail
 
 flux-16 is an educational 16-bit risc computer emulator that celebrates the aesthetic of 1980s computing while embracing modern web technologies. experience the nostalgia of green phosphor crt terminals, hear the satisfaction of mechanical keyboards, and feel the joy of bare-metal programming—all from your browser.
 
 ---
 
-## 🎨 artistic vision
+## philosophy
 
-flux-16 isn't just an emulator—it's a love letter to the golden age of computing when programmers had intimate control over their machines. every pixel, every animation, every design choice is intentional:
+this project embodies a simple truth: **computing was better when you could see the pixels and hear the disk drives.** when programs were small enough to understand completely. when a single person could comprehend the entire system from transistors to text editor.
 
-- **retro crt aesthetics**: authentic phosphor green glow, scanlines, screen curvature
-- **minimal brutalism**: no skeuomorphism, just raw computational power
-- **tactile feedback**: buttons that respond, animations that satisfy
-- **monospace zen**: jetbrains mono and vt323 fonts for maximum readability
-- **dark ambient palette**: easy on the eyes during late-night coding sessions
+> "what i cannot create, i do not understand." — richard feynman
 
-this is computing as art. this is what happens when you care about craft.
+> "perfection is achieved not when there is nothing more to add, but when there is nothing left to take away." — antoine de saint-exupéry
+
+flux-16 is a meditation on that lost simplicity. every line of code, every animation, every design choice is intentional. code is art. minimalism is beautiful.
 
 ---
 
-## 🏗️ architecture
+## features
 
-### core emulation layer (`src/core/`)
+### authentic retro aesthetics
 
-**`isa.ts`** - instruction set architecture  
-defines the flux-16 specification: 16 registers, 4 flags, memory map, instruction formats, opcodes, and condition codes. this is the bible of the machine.
+- **phosphor green crt** - authentic glow, scanlines, screen curvature
+- **warm-up animation** - simulates electron gun heating
+- **monospace zen** - jetbrains mono and vt323 fonts
+- **dark ambient palette** - easy on the eyes during late-night coding sessions
+- **no skeuomorphism** - just raw computational power
 
-**`cpu.ts`** - central processing unit  
-implements the fetch-decode-execute cycle with full interrupt support, memory-mapped io, and cycle-accurate flag updates. ~400 lines of pure logic.
+### educational architecture
 
-**`assembler.ts`** - two-pass assembler  
-parses flux-16 assembly into machine code. supports labels, pseudo-ops, macros, and system constants. provides helpful error messages with line numbers.
+- **16-bit risc cpu** - simple, orthogonal instruction set
+- **64k word memory** - word-addressable for simplicity
+- **16 registers** - including zero register, stack pointer, link register
+- **4 status flags** - zero, negative, carry, overflow
+- **memory-mapped io** - uart terminal for input/output
+- **interrupt system** - keyboard interrupts with vector table
+- **two-pass assembler** - labels, macros, pseudo-ops
 
-### react ui layer (`src/components/`)
+### developer experience
 
-**`App.tsx`** - main application orchestrator  
-coordinates the editor, terminal, debugger, and sidebar. manages execution state and keyboard input routing.
-
-**`CodeEditor.tsx`** - syntax-highlighted assembly editor  
-codemirror-based editor with custom flux-16 syntax highlighting, line numbers, cursor tracking, and local storage persistence.
-
-**`Terminal.tsx`** - crt terminal display  
-authentic green phosphor terminal with scanlines, screen curvature, warm-up glow effect, and auto-scrolling.
-
-**`Debugger.tsx`** - live state inspection  
-real-time view of program counter, flags, registers, and memory. includes scroll-follow modes for tracking pc and sp.
-
-**`Manual.tsx`** - comprehensive programmer's guide  
-c64-style manual rendered from markdown. complete technical reference with examples.
-
-### custom hook (`src/hooks/`)
-
-**`useEmulator.tsx`** - react integration layer  
-bridges the pure typescript cpu with react state management. handles execution loop, output buffering, throttled ui updates, and memory management.
+- **syntax-highlighted editor** - custom flux-16 assembly language support
+- **live debugger** - watch registers, flags, memory in real-time
+- **step-through execution** - debug one instruction at a time
+- **comprehensive manual** - complete instruction reference with examples
+- **instant feedback** - assemble and run in milliseconds
 
 ---
 
-## 🧠 technical highlights
+## tech stack
 
-### performance optimization
+this is a state-of-the-art late 2025 web application:
 
-- **throttled state updates**: max 20 state updates/sec to prevent ui thrashing
-- **output buffer limiting**: auto-trim to 4096 characters
-- **requestanimationframe loop**: smooth 60fps execution at ~300k ops/sec
-- **memory-efficient rendering**: virtualized memory viewer
-
-### type safety
-
-- **strict typescript**: zero `any` types, full type inference
-- **jsdoc everywhere**: every public api is documented
-- **prop validation**: all react components use strict interfaces
-
-### react best practices
-
-- **proper hook dependencies**: no eslint warnings
-- **cleanup functions**: all timers and listeners cleaned up
-- **ref stability**: refs used correctly to avoid re-renders
-- **memoization**: callbacks wrapped in useCallback where appropriate
-
-### code style
-
-- **lowercase everything**: comments, logs, ui text—all lowercase for aesthetic consistency
-- **descriptive naming**: no abbreviations except standard ones (pc, sp, etc.)
-- **single responsibility**: each module does one thing well
-- **zero hacks**: no `@ts-ignore`, no eslint disables, pure clean code
+- **typescript 5.9** - strict type safety, zero `any` types
+- **react 19** - latest ui framework with strict mode
+- **vite 7** - lightning-fast build tool
+- **tailwind css 4** - utility-first styling with oklch colors
+- **codemirror 6** - powerful code editor component
+- **shadcn/ui** - beautiful accessible components
+- **pnpm** - fast, disk space efficient package manager
+- **eslint 9** - latest flat config format
+- **prettier 3** - opinionated code formatting
+- **husky + lint-staged** - pre-commit hooks for quality
 
 ---
 
-## 🎯 flux-16 specifications
+## quick start
+
+```bash
+# install dependencies
+pnpm install
+
+# start development server
+pnpm run dev
+
+# build for production
+pnpm run build
+
+# preview production build
+pnpm run preview
+
+# run linter and type checker
+pnpm run lint
+
+# fix linting issues
+pnpm run lint:fix
+
+# format code
+pnpm run format
+
+# check formatting
+pnpm run format:check
+
+# type check only
+pnpm run typecheck
+```
+
+---
+
+## project structure
+
+```
+flux/
+├── src/
+│   ├── core/              # emulation layer (pure typescript)
+│   │   ├── isa.ts         # instruction set architecture definition
+│   │   ├── cpu.ts         # cpu emulator with fetch-decode-execute
+│   │   └── assembler.ts   # two-pass assembler
+│   ├── components/        # react ui components
+│   │   ├── App.tsx        # main application orchestrator
+│   │   ├── CodeEditor.tsx # syntax-highlighted assembly editor
+│   │   ├── Terminal.tsx   # crt terminal with authentic effects
+│   │   ├── Debugger.tsx   # live cpu state inspector
+│   │   ├── Manual.tsx     # comprehensive programmer's guide
+│   │   └── ui/            # shadcn/ui components
+│   ├── hooks/             # react hooks
+│   │   └── useEmulator.tsx # bridge between cpu and react
+│   ├── lib/               # utilities
+│   │   └── utils.ts       # helper functions
+│   ├── index.css          # global styles and crt effects
+│   └── main.tsx           # react entry point
+├── public/                # static assets
+├── MANUAL.md              # complete programmer's reference
+├── README.md              # you are here
+├── LICENSE                # mit license
+└── package.json           # project dependencies
+```
+
+---
+
+## architecture deep dive
+
+### core emulation layer
+
+**isa.ts** - the bible  
+defines the complete flux-16 specification: registers, memory map, opcodes, condition codes, instruction formats. this single file documents the entire machine.
+
+**cpu.ts** - the heart  
+implements the fetch-decode-execute cycle. handles memory-mapped io, interrupts, flag updates. every operation is explicit and visible. no hidden state.
+
+**assembler.ts** - the bridge  
+two-pass assembler that parses flux-16 assembly into machine code. supports labels, pseudo-ops, macros, and helpful error messages with line numbers.
+
+### react ui layer
+
+**App.tsx** - the orchestrator  
+coordinates editor, terminal, debugger, and sidebar. manages execution state and keyboard input routing. keeps everything in sync.
+
+**CodeEditor.tsx** - the workshop  
+codemirror-based editor with custom flux-16 syntax highlighting. features local storage persistence, copy-to-clipboard, line numbers, cursor tracking.
+
+**Terminal.tsx** - the display  
+authentic green phosphor terminal with scanlines, screen curvature, warm-up glow effect, and auto-scrolling. feels like a real vt100.
+
+**Debugger.tsx** - the microscope  
+real-time view of program counter, flags, registers, and memory. scroll-follow modes for tracking pc and sp. essential for understanding execution.
+
+**Manual.tsx** - the teacher  
+comprehensive programmer's guide rendered from markdown. complete technical reference with examples. inspired by the legendary commodore 64 manual.
+
+### custom hook
+
+**useEmulator.tsx** - the glue  
+bridges the pure typescript cpu with react state management. handles execution loop, output buffering, throttled ui updates for smooth 60fps performance.
+
+---
+
+## flux-16 specifications
 
 | feature             | specification                                     |
 | ------------------- | ------------------------------------------------- |
@@ -105,7 +183,7 @@ bridges the pure typescript cpu with react state management. handles execution l
 
 ---
 
-## 💚 design philosophy
+## design principles
 
 ### simplicity over complexity
 
@@ -123,27 +201,45 @@ code should be beautiful. interfaces should be satisfying. animations should fee
 
 this emulator exists to teach. the code is heavily documented. the manual is comprehensive. the example programs are pedagogical.
 
----
+### lowercase everywhere
 
-## 🚀 getting started
-
-```bash
-# install dependencies
-pnpm install
-
-# start dev server
-pnpm run dev
-
-# build for production
-pnpm run build
-
-# check types
-pnpm run tsc
-```
+all comments, logs, ui text, and documentation use lowercase for aesthetic consistency. uppercase is used only where naming conventions require it (camelcase, pascalcase).
 
 ---
 
-## 📚 example programs
+## code quality
+
+### type safety
+
+- **strict typescript** - zero `any` types, full type inference
+- **jsdoc everywhere** - every public api documented
+- **prop validation** - all react components use strict interfaces
+- **no eslint disables** - no `@ts-ignore`, no shortcuts
+
+### react best practices
+
+- **proper hook dependencies** - no missing dependencies
+- **cleanup functions** - all timers and listeners cleaned up
+- **ref stability** - refs used correctly to avoid re-renders
+- **memoization** - callbacks wrapped in usecallback where appropriate
+
+### performance optimization
+
+- **throttled state updates** - max 20 state updates/sec to prevent ui thrashing
+- **output buffer limiting** - auto-trim to 4096 characters
+- **requestanimationframe loop** - smooth 60fps execution at ~300k ops/sec
+- **memory-efficient rendering** - virtualized memory viewer
+
+### code style
+
+- **lowercase everything** - comments, logs, ui text—all lowercase
+- **descriptive naming** - no abbreviations except standard ones (pc, sp)
+- **single responsibility** - each module does one thing well
+- **zero hacks** - pure clean code
+
+---
+
+## example programs
 
 the default program is a simple echo shell demonstrating polling-based uart io. more examples in the programmer's manual:
 
@@ -152,22 +248,40 @@ the default program is a simple echo shell demonstrating polling-based uart io. 
 - arithmetic and logical operations
 - memory manipulation
 - control flow patterns
+- fibonacci sequence generator
+- memory fill utilities
 
 ---
 
-## 🛠️ tech stack
+## color palette
 
-- **typescript 5.7** - type-safe javascript
-- **react 19** - ui framework
-- **vite** - build tool
-- **tailwind css** - utility-first styling
-- **codemirror 6** - code editor
-- **shadcn/ui** - component primitives
-- **lucide-react** - icon system
+```css
+--phosphor-green: #4ade80 /* primary text and glow */ --terminal-bg: #0a0a0a
+  /* near-black background */ --error-red: #ef4444 /* error states */ --warning-amber: #f59e0b
+  /* warnings */ --info-cyan: #06b6d4 /* info states */;
+```
+
+all colors use oklch color space for perceptually uniform brightness and beautiful gradients.
 
 ---
 
-## 🎓 learning resources
+## contributing
+
+this is a passion project built with love. if you appreciate the craft and want to contribute:
+
+1. **respect the aesthetic** - maintain the retro-futuristic vibe
+2. **write beautiful code** - clarity over cleverness
+3. **document everything** - future you will thank you
+4. **all lowercase** - comments, logs, ui text, markdown
+5. **test thoroughly** - don't break the emulation
+6. **follow conventions** - use the existing patterns
+7. **no unnecessary files** - every file must serve a purpose
+
+run `pnpm run lint` before committing. pre-commit hooks will enforce formatting.
+
+---
+
+## learning resources
 
 ### understanding the isa
 
@@ -187,41 +301,7 @@ study `src/hooks/useEmulator.tsx` - it shows how to bridge imperative code (the 
 
 ---
 
-## 🎨 color palette
-
-```css
---phosphor-green: #4ade80 /* primary text and glow */ --terminal-bg: #0a0a0a
-  /* near-black background */ --error-red: #ef4444 /* error states */ --warning-amber: #f59e0b
-  /* warnings */ --info-cyan: #06b6d4 /* info states */;
-```
-
----
-
-## 🤝 contributing
-
-this is a passion project built with love. if you appreciate the craft and want to contribute:
-
-1. **respect the aesthetic** - maintain the retro-futuristic vibe
-2. **write beautiful code** - clarity over cleverness
-3. **document everything** - future you will thank you
-4. **all lowercase** - comments, logs, ui text
-5. **test thoroughly** - don't break the emulation
-
----
-
-## 📜 license
-
-mit - build cool stuff, learn things, share knowledge
-
----
-
-## 💭 philosophy
-
-> "computing was better when you could see the pixels and hear the disk drives. when programs were small enough to understand completely. when a single person could comprehend the entire system from transistors to text editor. flux-16 is a meditation on that lost simplicity."
-
----
-
-## 🙏 acknowledgments
+## acknowledgments
 
 inspired by:
 
@@ -229,8 +309,18 @@ inspired by:
 - the risc-v instruction set philosophy
 - the aesthetic of early unix systems
 - the joy of programming in assembly language
+- richard feynman's approach to understanding through creation
+- antoine de saint-exupéry's philosophy of perfection
 
 built with obsessive attention to detail by someone who believes software can be art.
+
+---
+
+## license
+
+mit - build cool stuff, learn things, share knowledge.
+
+see [LICENSE](./LICENSE) for full text.
 
 ---
 

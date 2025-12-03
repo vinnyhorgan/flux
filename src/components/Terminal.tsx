@@ -33,12 +33,16 @@ export function Terminal({ output, isRunning = false }: TerminalProps) {
   const text = safeOutput.map((char) => String.fromCharCode(char)).join("");
 
   // crt warm-up effect - simulates electron gun heating
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => {
-    // reset warmup when transitioning from running to not running
-    if (wasRunningRef.current && !isRunning) {
-      setIsWarmedUp(false);
-    }
+    const wasRunning = wasRunningRef.current;
     wasRunningRef.current = isRunning;
+
+    // reset warmup when transitioning from running to not running
+    if (wasRunning && !isRunning) {
+      setIsWarmedUp(false);
+      return;
+    }
 
     // start warmup when running begins
     if (isRunning && !isWarmedUp) {
