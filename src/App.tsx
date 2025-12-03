@@ -125,19 +125,23 @@ export default function App() {
   };
 
   return (
-    <div className="h-screen w-screen bg-gradient-to-br from-black via-gray-950 to-green-950/20 p-4 sm:p-6 md:p-8">
-      {/* option 3: amber/green mix (warm retro)
-    <div className="h-screen w-screen bg-gradient-to-br from-black via-gray-950 to-amber-950/20 p-4 sm:p-6 md:p-8">
-    */}
+    <div className="bg-background relative flex h-screen w-screen overflow-hidden p-2 sm:p-3 md:p-4">
+      {/* animated background gradient */}
+      <div className="pointer-events-none absolute inset-0 opacity-30">
+        <div
+          className="animate-gradient absolute inset-0"
+          style={{
+            background: `radial-gradient(ellipse 80% 50% at 50% 0%, var(--primary) 0%, transparent 50%), 
+                        radial-gradient(ellipse 60% 40% at 80% 70%, var(--accent) 0%, transparent 50%),
+                        radial-gradient(ellipse 60% 40% at 20% 80%, var(--secondary) 0%, transparent 50%)`,
+            backgroundSize: "200% 200%",
+            animation: "gradient-shift 15s ease infinite",
+          }}
+        />
+      </div>
 
-      {/* option 4: red accent (cyberpunk)
-    <div className="h-screen w-screen bg-gradient-to-br from-black via-gray-950 to-red-950/20 p-4 sm:p-6 md:p-8">
-    */}
-
-      {/* option 5: deep green only (pure phosphor)
-    <div className="h-screen w-screen bg-gradient-to-br from-emerald-950 via-black to-green-950 p-4 sm:p-6 md:p-8">
-    */}
-      <div className="border-primary/20 text-foreground flex h-full w-full overflow-hidden rounded-lg border-2 bg-black font-mono shadow-[0_0_60px_rgba(74,222,128,0.15)]">
+      {/* main container */}
+      <div className="border-primary/20 text-foreground relative z-10 flex h-full w-full overflow-hidden rounded-lg border-2 bg-black/80 font-mono shadow-lg backdrop-blur-sm">
         <Sidebar
           activeTab={
             viewMode === "TERMINAL" ? "terminal" : viewMode === "MANUAL" ? "manual" : "editor"
@@ -155,7 +159,7 @@ export default function App() {
             <div className="flex items-center gap-4">
               <div className="text-muted-foreground flex items-center gap-2.5 font-mono text-sm font-bold tracking-wide">
                 <span
-                  className={`h-2.5 w-2.5 rounded-full transition-all duration-300 ${isRunning ? "bg-primary animate-pulse shadow-[0_0_8px_rgba(74,222,128,0.8)]" : "bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.6)]"}`}
+                  className={`h-2.5 w-2.5 rounded-full transition-all duration-300 ${isRunning ? "bg-primary animate-pulse shadow-[0_0_8px_var(--primary)]" : "bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.6)]"}`}
                 ></span>
                 <span className="lowercase">
                   {viewMode === "WORKBENCH"
@@ -175,7 +179,7 @@ export default function App() {
             <div className="flex items-center gap-3">
               <button
                 onClick={handleAssemble}
-                className="group border-primary/20 hover:border-primary hover:bg-primary/10 text-primary flex items-center gap-2 rounded-md border px-4 py-2 font-mono text-sm font-bold tracking-wide lowercase transition-all duration-300 hover:shadow-[0_0_12px_rgba(74,222,128,0.3)] active:scale-95 active:shadow-[0_0_8px_rgba(74,222,128,0.6)]"
+                className="group border-primary/20 hover:border-primary hover:bg-primary/10 text-primary flex items-center gap-2 rounded-md border px-4 py-2 font-mono text-sm font-bold tracking-wide lowercase transition-all duration-300 hover:shadow-[0_0_12px_var(--primary)] active:scale-95 active:shadow-[0_0_8px_var(--primary)]"
               >
                 <RefreshCw
                   size={16}
@@ -189,7 +193,7 @@ export default function App() {
               <button
                 onClick={step}
                 disabled={isRunning}
-                className="group text-muted-foreground hover:text-primary active:bg-primary/20 rounded-md p-2 transition-all duration-300 hover:bg-white/10 hover:shadow-[0_0_8px_rgba(74,222,128,0.3)] active:scale-90 disabled:cursor-not-allowed disabled:opacity-30"
+                className="group text-muted-foreground hover:text-primary active:bg-primary/20 rounded-md p-2 transition-all duration-300 hover:bg-white/10 hover:shadow-[0_0_8px_var(--primary)] active:scale-90 disabled:cursor-not-allowed disabled:opacity-30"
                 title="step"
               >
                 <StepForward
@@ -216,7 +220,7 @@ export default function App() {
                 className={`group flex min-w-[90px] items-center justify-center gap-2 rounded-md px-5 py-2 font-mono text-sm font-bold tracking-wide lowercase transition-all duration-300 ${
                   isRunning
                     ? "bg-amber-500 text-black shadow-[0_0_16px_rgba(245,158,11,0.5)] hover:bg-amber-600 hover:shadow-[0_0_20px_rgba(245,158,11,0.7)]"
-                    : "bg-primary hover:bg-primary/90 text-black shadow-[0_0_16px_rgba(74,222,128,0.5)] hover:shadow-[0_0_20px_rgba(74,222,128,0.7)]"
+                    : "bg-primary hover:bg-primary/90 text-black shadow-[0_0_16px_var(--primary)] hover:shadow-[0_0_20px_var(--primary)]"
                 }`}
               >
                 {isRunning ? (

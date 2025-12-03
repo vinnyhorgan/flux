@@ -19,7 +19,10 @@ const formatHex = (n: number): string => "0x" + n.toString(16).toUpperCase().pad
  */
 export function Registers({ state }: RegistersProps) {
   return (
-    <div className="no-scrollbar h-full overflow-y-auto p-2 font-mono text-xs">
+    <div
+      className="no-scrollbar h-full overflow-y-scroll p-2 font-mono text-xs"
+      style={{ scrollbarGutter: "stable" }}
+    >
       {/* header */}
       <div className="border-primary/10 mb-2 border-b pb-1.5">
         <span className="text-muted-foreground text-xs font-bold tracking-wide lowercase">
@@ -50,7 +53,7 @@ export function Registers({ state }: RegistersProps) {
                 {label}
               </span>
               <span
-                className={`text-xs font-bold transition-colors ${isChanged ? "text-white drop-shadow-[0_0_4px_rgba(74,222,128,0.6)]" : "text-primary/80"}`}
+                className={`text-xs font-bold transition-colors ${isChanged ? "text-white drop-shadow-[0_0_4px_var(--primary)]" : "text-primary/80"}`}
               >
                 {formatHex(val)}
               </span>

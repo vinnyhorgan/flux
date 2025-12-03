@@ -66,6 +66,57 @@
   }
   body {
     @apply bg-background text-foreground font-mono antialiased;
+    overflow: overlay; /* prevent layout shift */
+  }
+
+  /* code editor scrollbars */
+  .cm-scroller::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+    background: rgba(0, 0, 0, 0.3);
+  }
+  .cm-scroller::-webkit-scrollbar-thumb {
+    background: hsl(var(--primary) / 0.3);
+    border: 2px solid rgba(0, 0, 0, 0.3);
+    border-radius: 2px;
+  }
+  .cm-scroller::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--primary) / 0.5);
+  }
+  .cm-scroller::-webkit-scrollbar-corner {
+    background: rgba(0, 0, 0, 0.3);
+  }
+
+  /* register view scrollbars */
+  .no-scrollbar::-webkit-scrollbar {
+    width: 8px;
+    background: rgba(0, 0, 0, 0.3);
+  }
+  .no-scrollbar::-webkit-scrollbar-thumb {
+    background: hsl(var(--primary) / 0.3);
+    border: 2px solid rgba(0, 0, 0, 0.3);
+    border-radius: 2px;
+  }
+  .no-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--primary) / 0.5);
+  }
+
+  /* memory viewer custom scrollbar */
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 12px;
+    background: rgba(0, 0, 0, 0.3);
+    border-left: 1px solid hsl(var(--primary) / 0.1);
+  }
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: hsl(var(--primary) / 0.3);
+    border: 2px solid rgba(0, 0, 0, 0.3);
+    border-radius: 2px;
+  }
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--primary) / 0.5);
+  }
+  .custom-scrollbar::-webkit-scrollbar-corner {
+    background: rgba(0, 0, 0, 0.3);
   }
 }
 
@@ -303,68 +354,103 @@
 @layer components {
   /* code editor scrollbars */
   .cm-scroller::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
+    width: 14px;
+    height: 14px;
     background: rgba(0, 0, 0, 0.3);
   }
   .cm-scroller::-webkit-scrollbar-thumb {
-    background: rgba(74, 222, 128, 0.3);
-    border: 2px solid rgba(0, 0, 0, 0.3);
+    background: var(--primary);
+    border: 3px solid rgba(0, 0, 0, 0.3);
     border-radius: 2px;
   }
   .cm-scroller::-webkit-scrollbar-thumb:hover {
-    background: rgba(74, 222, 128, 0.5);
+    background: var(--primary);
+    filter: brightness(1.2);
   }
   .cm-scroller::-webkit-scrollbar-corner {
     background: rgba(0, 0, 0, 0.3);
   }
+  .cm-scroller {
+    overflow-y: scroll !important;
+  }
 
   /* register view scrollbars */
   .no-scrollbar::-webkit-scrollbar {
-    width: 8px;
+    width: 14px;
     background: rgba(0, 0, 0, 0.3);
   }
   .no-scrollbar::-webkit-scrollbar-thumb {
-    background: rgba(74, 222, 128, 0.3);
-    border: 2px solid rgba(0, 0, 0, 0.3);
+    background: var(--primary);
+    border: 3px solid rgba(0, 0, 0, 0.3);
     border-radius: 2px;
   }
   .no-scrollbar::-webkit-scrollbar-thumb:hover {
-    background: rgba(74, 222, 128, 0.5);
+    background: var(--primary);
+    filter: brightness(1.2);
+  }
+  .no-scrollbar {
+    overflow-y: scroll !important;
+    scrollbar-gutter: stable;
   }
 
-  /* memory viewer custom scrollbar - less rounded */
+  /* memory viewer custom scrollbar */
   .custom-scrollbar::-webkit-scrollbar {
-    width: 12px;
+    width: 14px;
     background: rgba(0, 0, 0, 0.3);
-    border-left: 1px solid rgba(74, 222, 128, 0.1);
+    border-left: 1px solid var(--primary);
+    opacity: 0.1;
   }
   .custom-scrollbar::-webkit-scrollbar-thumb {
-    background: rgba(74, 222, 128, 0.3);
-    border: 2px solid rgba(0, 0, 0, 0.3);
+    background: var(--primary);
+    border: 3px solid rgba(0, 0, 0, 0.3);
     border-radius: 2px;
   }
   .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-    background: rgba(74, 222, 128, 0.5);
+    background: var(--primary);
+    filter: brightness(1.2);
   }
   .custom-scrollbar::-webkit-scrollbar-corner {
     background: rgba(0, 0, 0, 0.3);
   }
+  .custom-scrollbar {
+    overflow-y: scroll !important;
+    scrollbar-gutter: stable;
+  }
 
   /* manual scrollbar */
   .manual-scrollbar::-webkit-scrollbar {
-    width: 12px;
+    width: 14px;
     background: rgba(0, 0, 0, 0.3);
   }
   .manual-scrollbar::-webkit-scrollbar-thumb {
-    background: rgba(74, 222, 128, 0.3);
-    border: 2px solid rgba(0, 0, 0, 0.3);
+    background: var(--primary);
+    border: 3px solid rgba(0, 0, 0, 0.3);
     border-radius: 2px;
   }
   .manual-scrollbar::-webkit-scrollbar-thumb:hover {
-    background: rgba(74, 222, 128, 0.5);
+    background: var(--primary);
+    filter: brightness(1.2);
   }
   .manual-scrollbar::-webkit-scrollbar-corner {
     background: rgba(0, 0, 0, 0.3);
+  }
+}
+
+/* animated background gradient keyframe */
+@keyframes gradient-shift {
+  0% {
+    background-position: 0% 0%;
+  }
+  25% {
+    background-position: 100% 50%;
+  }
+  50% {
+    background-position: 50% 100%;
+  }
+  75% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 0% 0%;
   }
 }

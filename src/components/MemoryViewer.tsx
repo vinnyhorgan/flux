@@ -138,7 +138,8 @@ export function MemoryViewer({ cpu, pc, sp }: MemoryViewerProps) {
       {/* virtual scroll container */}
       <div
         ref={containerRef}
-        className="custom-scrollbar flex-1 overflow-y-auto"
+        className="custom-scrollbar flex-1 overflow-y-scroll"
+        style={{ scrollbarGutter: "stable" }}
         onScroll={(e) => {
           setScrollTop(e.currentTarget.scrollTop);
         }}
@@ -175,7 +176,7 @@ export function MemoryViewer({ cpu, pc, sp }: MemoryViewerProps) {
 
                     // pc highlight (green)
                     if (col.addr === pc) {
-                      bgClass = "bg-primary shadow-[0_0_16px_rgba(74,222,128,0.6)]";
+                      bgClass = "bg-primary shadow-[0_0_16px_var(--primary)]";
                       textClass = "text-black font-extrabold";
                       borderClass = "border-2 border-primary";
                     }

@@ -36,7 +36,7 @@ export function Debugger({ cpu, state }: DebuggerProps) {
               <span className="text-muted-foreground text-xs font-bold tracking-wide lowercase">
                 pc
               </span>
-              <span className="text-primary text-xl font-bold drop-shadow-[0_0_8px_rgba(74,222,128,0.6)]">
+              <span className="text-primary text-xl font-bold drop-shadow-[0_0_8px_var(--primary)]">
                 {formatHex(state.pc)}
               </span>
             </div>
@@ -81,7 +81,7 @@ export function Debugger({ cpu, state }: DebuggerProps) {
                 key={flag}
                 className={`flex h-6 w-6 items-center justify-center rounded text-xs font-bold transition-all duration-300 ${
                   state.flags[flag.toLowerCase() as keyof typeof state.flags]
-                    ? "bg-primary text-black shadow-[0_0_8px_rgba(74,222,128,0.6)]"
+                    ? "bg-primary text-black shadow-[0_0_8px_var(--primary)]"
                     : "text-muted-foreground/30 bg-black/40"
                 } `}
               >

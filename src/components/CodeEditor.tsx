@@ -48,6 +48,8 @@ const phosphorSyntax = createTheme({
     caret: "var(--color-primary)",
     selection: "var(--color-secondary)",
     selectionMatch: "var(--color-secondary)",
+    gutterBackground: "transparent",
+    gutterForeground: "var(--color-primary)",
     lineHighlight: "transparent",
     gutterBackground: "transparent",
     gutterForeground: "var(--color-muted-foreground)",
@@ -99,6 +101,25 @@ const editorTheme = EditorView.theme({
   },
   "&.cm-focused .cm-selectionBackground, ::selection": {
     backgroundColor: "rgba(51, 255, 51, 0.25) !important",
+  },
+  ".cm-scroller": {
+    overflow: "auto",
+  },
+  ".cm-scroller::-webkit-scrollbar": {
+    width: "14px",
+    height: "14px",
+    background: "rgba(0, 0, 0, 0.3)",
+  },
+  ".cm-scroller::-webkit-scrollbar-thumb": {
+    background: "var(--color-primary)",
+    border: "3px solid rgba(0, 0, 0, 0.3)",
+    borderRadius: "2px",
+  },
+  ".cm-scroller::-webkit-scrollbar-thumb:hover": {
+    filter: "brightness(1.2)",
+  },
+  ".cm-scroller::-webkit-scrollbar-corner": {
+    background: "rgba(0, 0, 0, 0.3)",
   },
 });
 
@@ -285,7 +306,7 @@ export function CodeEditor({ value, onChange }: CodeEditorProps) {
           {/* copy button */}
           <button
             onClick={handleCopy}
-            className="group hover:bg-primary/10 text-muted-foreground hover:text-primary rounded-md p-1.5 transition-all duration-300 hover:shadow-[0_0_8px_rgba(74,222,128,0.3)] active:scale-90"
+            className="group hover:bg-primary/10 text-muted-foreground hover:text-primary rounded-md p-1.5 transition-all duration-300 hover:shadow-[0_0_8px_var(--primary)] active:scale-90"
             title="copy code"
           >
             {copied ? (

@@ -1,8 +1,18 @@
 import { useState } from "react";
 
-import { Book, Code2, Heart, Terminal } from "lucide-react";
+import { Book, Code2, Heart, Palette, Terminal } from "lucide-react";
 
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+
+import { useTheme } from "@/hooks/useTheme";
 
 import { AboutModal } from "./AboutModal";
 
@@ -13,12 +23,13 @@ interface SidebarProps {
 
 export function Sidebar({ activeTab, onTabChange }: SidebarProps) {
   const [isAboutOpen, setIsAboutOpen] = useState(false);
+  const { currentTheme, setTheme, themeList } = useTheme();
 
   return (
     <>
       <aside className="border-primary/10 z-20 flex w-16 flex-col items-center gap-4 border-r bg-black/40 py-4 backdrop-blur-sm">
         {/* logo */}
-        <div className="text-primary flex h-10 w-full items-center justify-center font-mono text-xl font-bold tracking-tighter drop-shadow-[0_0_8px_rgba(74,222,128,0.5)] select-none">
+        <div className="text-primary flex h-10 w-full items-center justify-center font-mono text-xl font-bold tracking-tighter select-none">
           f-16
         </div>
 
@@ -50,6 +61,47 @@ export function Sidebar({ activeTab, onTabChange }: SidebarProps) {
           </div>
 
           <div className="mt-auto flex flex-col items-center gap-2">
+            {/* theme selector dropdown */}
+            <DropdownMenu>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <DropdownMenuTrigger asChild>
+                    <button
+                      className="text-muted-foreground hover:text-primary flex h-10 w-10 items-center justify-center rounded-md transition-colors hover:bg-white/5"
+                      aria-label="select theme"
+                    >
+                      <Palette size={20} />
+                    </button>
+                  </DropdownMenuTrigger>
+                </TooltipTrigger>
+                <TooltipContent side="right">
+                  <p className="lowercase">themes</p>
+                </TooltipContent>
+              </Tooltip>
+
+              <DropdownMenuContent side="right" align="end" className="w-48">
+                <DropdownMenuLabel className="text-xs font-normal lowercase">
+                  choose theme
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                {themeList.map((theme) => (
+                  <DropdownMenuItem
+                    key={theme.id}
+                    onClick={() => setTheme(theme.id)}
+                    className="flex cursor-pointer items-center gap-3 lowercase"
+                  >
+                    <div
+                      className="border-border/50 h-4 w-4 rounded-full border"
+                      style={{ backgroundColor: theme.preview }}
+                    />
+                    <span className={currentTheme === theme.id ? "text-primary font-medium" : ""}>
+                      {theme.name}
+                    </span>
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+
             <NavButton
               icon={<Heart size={20} />}
               label="about"
@@ -78,50 +130,40 @@ interface NavButtonProps {
 function NavButton({ icon, label, isActive, onClick, color = "green" }: NavButtonProps) {
   const colorStyles = {
     green: {
-      active: "bg-primary text-primary-foreground",
-      activeShadow: "shadow-[0_0_12px_rgba(74,222,128,0.7)]",
-      hover: "hover:bg-primary/10 hover:text-primary hover:shadow-[0_0_8px_rgba(74,222,128,0.3)]",
+      active: "text-primary bg-primary/20",
+      hover: "hover:bg-primary/10 hover:text-primary",
     },
     amber: {
-      active: "bg-amber-500 text-black",
-      activeShadow: "shadow-[0_0_12px_rgba(245,158,11,0.7)]",
-      hover:
-        "hover:bg-amber-500/10 hover:text-amber-500 hover:shadow-[0_0_8px_rgba(245,158,11,0.3)]",
+      active: "text-amber-400 bg-amber-400/20",
+      hover: "hover:bg-amber-400/10 hover:text-amber-400",
     },
     red: {
-      active: "bg-red-500 text-white",
-      activeShadow: "shadow-[0_0_12px_rgba(239,68,68,0.7)]",
-      hover: "hover:bg-red-500/10 hover:text-red-500 hover:shadow-[0_0_8px_rgba(239,68,68,0.3)]",
+      active: "text-red-400 bg-red-400/20",
+      hover: "hover:bg-red-400/10 hover:text-red-400",
     },
     blue: {
-      active: "bg-cyan-500 text-black",
-      activeShadow: "shadow-[0_0_12px_rgba(6,182,212,0.7)]",
-      hover: "hover:bg-cyan-500/10 hover:text-cyan-500 hover:shadow-[0_0_8px_rgba(6,182,212,0.3)]",
+      active: "text-blue-400 bg-blue-400/20",
+      hover: "hover:bg-blue-400/10 hover:text-blue-400",
     },
   };
 
-  const colors = colorStyles[color];
+  const styles = colorStyles[color];
 
   return (
     <Tooltip>
       <TooltipTrigger asChild>
         <button
           onClick={onClick}
-          className={`flex h-10 w-10 items-center justify-center rounded-lg transition-all duration-300 ease-out ${
-            isActive
-              ? `${colors.active} ${colors.activeShadow} scale-105`
-              : `text-muted-foreground ${colors.hover} scale-100`
-          } `}
+          className={`flex h-10 w-10 items-center justify-center rounded-md transition-all ${
+            isActive ? styles.active : `text-muted-foreground ${styles.hover}`
+          }`}
+          aria-label={label}
         >
           {icon}
         </button>
       </TooltipTrigger>
-      <TooltipContent
-        side="right"
-        sideOffset={10}
-        className="border-border bg-popover text-primary rounded-md border font-mono text-xs shadow-[0_4px_20px_rgba(0,0,0,0.5)]"
-      >
-        {label}
+      <TooltipContent side="right">
+        <p className="lowercase">{label}</p>
       </TooltipContent>
     </Tooltip>
   );

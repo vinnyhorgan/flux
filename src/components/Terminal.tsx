@@ -100,7 +100,7 @@ export function Terminal({ output, isRunning = false }: TerminalProps) {
           {/* fullscreen button */}
           <button
             onClick={toggleFullscreen}
-            className="group hover:bg-primary/10 text-muted-foreground hover:text-primary rounded-md p-1.5 transition-all duration-300 hover:shadow-[0_0_8px_rgba(74,222,128,0.3)] active:scale-90"
+            className="group hover:bg-primary/10 text-muted-foreground hover:text-primary rounded-md p-1.5 transition-all duration-300 hover:shadow-[0_0_8px_var(--primary)] active:scale-90"
             title={isFullscreen ? "exit fullscreen" : "fullscreen"}
           >
             <Maximize2
@@ -115,7 +115,7 @@ export function Terminal({ output, isRunning = false }: TerminalProps) {
           {/* status indicator */}
           <div className="flex items-center gap-2.5">
             <div
-              className={`h-2.5 w-2.5 rounded-full transition-all duration-300 ${isRunning ? "bg-primary animate-pulse shadow-[0_0_8px_rgba(74,222,128,0.8)]" : "bg-muted-foreground/30"}`}
+              className={`h-2.5 w-2.5 rounded-full transition-all duration-300 ${isRunning ? "bg-primary animate-pulse shadow-[0_0_8px_var(--primary)]" : "bg-muted-foreground/30"}`}
             />
             <span
               className={`font-mono text-sm font-bold tracking-wide lowercase transition-colors duration-300 ${isRunning ? "text-primary" : "text-muted-foreground/50"}`}
