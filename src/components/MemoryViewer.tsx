@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { Anchor, CircleDot, Copy, Crosshair, Search, Trash2 } from "lucide-react";
+import { ArrowDownToLine, CircleDot, ClipboardCopy, Code, MapPin, Search } from "lucide-react";
 
 import {
   ContextMenu,
@@ -28,11 +28,102 @@ const TOTAL_ROWS = TOTAL_MEMORY / BYTES_PER_ROW;
 
 const formatHex = (n: number) => n.toString(16).toUpperCase().padStart(4, "0");
 
+/** memoized memory cell to prevent unnecessary re-renders */
+const MemoryCell = memo(function MemoryCell({
+  addr,
+  val,
+  isPC,
+  isSP,
+  hasBreakpoint,
+  onToggleBreakpoint,
+}: {
+  addr: number;
+  val: number;
+  isPC: boolean;
+  isSP: boolean;
+  hasBreakpoint: boolean;
+  onToggleBreakpoint: (addr: number) => void;
+}) {
+  let bgClass = "bg-black/40";
+  let textClass = "text-muted-foreground/50";
+
+  if (val !== 0) {
+    bgClass = "bg-primary/10";
+    textClass = "text-primary";
+  }
+
+  if (hasBreakpoint) {
+    bgClass = "bg-red-500/20 ring-2 ring-red-500";
+    textClass = "text-red-400";
+  }
+
+  if (isPC) {
+    bgClass = hasBreakpoint ? "bg-primary ring-2 ring-red-500" : "bg-primary";
+    textClass = "text-black font-extrabold";
+  } else if (isSP) {
+    bgClass = hasBreakpoint ? "bg-amber-500 ring-2 ring-red-500" : "bg-amber-500";
+    textClass = "text-black font-extrabold";
+  }
+
+  const disasm = disassemble(val);
+
+  return (
+    <ContextMenu>
+      <ContextMenuTrigger asChild>
+        <span
+          className={`flex h-6 cursor-context-menu items-center justify-center rounded font-mono text-xs font-bold transition-colors ${bgClass} ${textClass} hover:brightness-110`}
+          title={`0x${formatHex(addr)}: ${disasm}`}
+        >
+          {formatHex(val)}
+        </span>
+      </ContextMenuTrigger>
+      <ContextMenuContent className="w-56">
+        <div className="px-2 py-1.5 text-xs">
+          <div className="text-muted-foreground">
+            address: <span className="text-primary font-bold">0x{formatHex(addr)}</span>
+          </div>
+          <div className="text-muted-foreground">
+            value: <span className="text-primary font-bold">0x{formatHex(val)}</span>
+          </div>
+          <div className="text-muted-foreground mt-1">
+            <span className="font-bold text-amber-400">{disasm}</span>
+          </div>
+        </div>
+        <ContextMenuSeparator />
+        <ContextMenuItem onClick={() => onToggleBreakpoint(addr)} className="gap-2">
+          <CircleDot size={14} className={hasBreakpoint ? "text-red-400" : ""} />
+          {hasBreakpoint ? "remove breakpoint" : "set breakpoint"}
+        </ContextMenuItem>
+        <ContextMenuItem
+          onClick={() => navigator.clipboard.writeText(`0x${formatHex(addr)}`)}
+          className="gap-2"
+        >
+          <ClipboardCopy size={14} />
+          copy address
+        </ContextMenuItem>
+        <ContextMenuItem
+          onClick={() => navigator.clipboard.writeText(`0x${formatHex(val)}`)}
+          className="gap-2"
+        >
+          <ClipboardCopy size={14} />
+          copy value
+        </ContextMenuItem>
+        <ContextMenuSeparator />
+        <ContextMenuItem onClick={() => navigator.clipboard.writeText(disasm)} className="gap-2">
+          <Code size={14} />
+          copy disassembly
+        </ContextMenuItem>
+      </ContextMenuContent>
+    </ContextMenu>
+  );
+});
+
 export function MemoryViewer({ cpu, pc, sp, breakpoints, onToggleBreakpoint }: MemoryViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [scrollTop, setScrollTop] = useState(0);
   const [followMode, setFollowMode] = useState<"NONE" | "PC" | "SP">("PC");
   const [searchAddr, setSearchAddr] = useState("");
+  const [viewHeight, setViewHeight] = useState(500);
 
   // auto-follow logic
   useEffect(() => {
@@ -44,34 +135,32 @@ export function MemoryViewer({ cpu, pc, sp, breakpoints, onToggleBreakpoint }: M
 
     if (targetAddr !== -1) {
       const rowIndex = Math.floor(targetAddr / BYTES_PER_ROW);
-      const viewHeight = containerRef.current.clientHeight;
-      const targetTop = rowIndex * ROW_HEIGHT - viewHeight / 2 + ROW_HEIGHT / 2;
+      const containerHeight = containerRef.current.clientHeight;
+      const targetTop = rowIndex * ROW_HEIGHT - containerHeight / 2 + ROW_HEIGHT / 2;
 
       containerRef.current.scrollTop = targetTop;
     }
   }, [pc, sp, followMode]);
 
   // jump to address logic
-  const handleJump = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter") {
-      // parse input as hex
-      const addr = parseInt(searchAddr, 16);
-      if (!isNaN(addr) && addr >= 0 && addr < TOTAL_MEMORY) {
-        setFollowMode("NONE");
-
-        // calculate scroll position
-        const rowIndex = Math.floor(addr / BYTES_PER_ROW);
-        if (containerRef.current) {
-          containerRef.current.scrollTop = rowIndex * ROW_HEIGHT;
+  const handleJump = useCallback(
+    (e: React.KeyboardEvent<HTMLInputElement>) => {
+      if (e.key === "Enter") {
+        const addr = parseInt(searchAddr, 16);
+        if (!isNaN(addr) && addr >= 0 && addr < TOTAL_MEMORY) {
+          setFollowMode("NONE");
+          const rowIndex = Math.floor(addr / BYTES_PER_ROW);
+          if (containerRef.current) {
+            containerRef.current.scrollTop = rowIndex * ROW_HEIGHT;
+          }
+          setSearchAddr("");
         }
-        setSearchAddr(""); // clear input on success
       }
-    }
-  };
+    },
+    [searchAddr]
+  );
 
-  // virtualization math - use state for view height to avoid ref access during render
-  const [viewHeight, setViewHeight] = useState(500);
-
+  // track container height for virtualization
   useEffect(() => {
     const updateHeight = () => {
       if (containerRef.current) {
@@ -83,24 +172,27 @@ export function MemoryViewer({ cpu, pc, sp, breakpoints, onToggleBreakpoint }: M
     return () => window.removeEventListener("resize", updateHeight);
   }, []);
 
-  const startIndex = Math.floor(scrollTop / ROW_HEIGHT);
-  const visibleRowCount = Math.ceil(viewHeight / ROW_HEIGHT) + 2;
+  // memoized row data computation
+  const { rows, offsetY } = useMemo(() => {
+    const startIndex = Math.floor(scrollTop / ROW_HEIGHT);
+    const visibleRowCount = Math.ceil(viewHeight / ROW_HEIGHT) + 2;
 
-  const safeStart = Math.max(0, Math.min(startIndex, TOTAL_ROWS - visibleRowCount));
-  const safeEnd = Math.min(TOTAL_ROWS, safeStart + visibleRowCount);
+    const safeStart = Math.max(0, Math.min(startIndex, TOTAL_ROWS - visibleRowCount));
+    const safeEnd = Math.min(TOTAL_ROWS, safeStart + visibleRowCount);
 
-  const rows = [];
-  for (let i = safeStart; i < safeEnd; i++) {
-    const rowAddr = i * BYTES_PER_ROW;
-    const cols = [];
-    for (let c = 0; c < BYTES_PER_ROW; c++) {
-      const addr = rowAddr + c;
-      cols.push({ addr, val: cpu.peek(addr) });
+    const rows = [];
+    for (let i = safeStart; i < safeEnd; i++) {
+      const rowAddr = i * BYTES_PER_ROW;
+      const cols = [];
+      for (let c = 0; c < BYTES_PER_ROW; c++) {
+        const addr = rowAddr + c;
+        cols.push({ addr, val: cpu.peek(addr) });
+      }
+      rows.push({ addr: rowAddr, cols });
     }
-    rows.push({ addr: rowAddr, cols });
-  }
 
-  const offsetY = safeStart * ROW_HEIGHT;
+    return { rows, offsetY: safeStart * ROW_HEIGHT };
+  }, [scrollTop, viewHeight, cpu]);
 
   return (
     <div className="group relative flex h-full flex-col bg-black/20 font-mono text-sm">
@@ -115,7 +207,7 @@ export function MemoryViewer({ cpu, pc, sp, breakpoints, onToggleBreakpoint }: M
                 : "text-muted-foreground hover:text-primary hover:bg-primary/10 bg-black/40"
             }`}
           >
-            <Crosshair size={14} strokeWidth={2.5} /> pc
+            <MapPin size={14} strokeWidth={2.5} /> pc
           </button>
           <button
             onClick={() => setFollowMode("SP")}
@@ -125,7 +217,7 @@ export function MemoryViewer({ cpu, pc, sp, breakpoints, onToggleBreakpoint }: M
                 : "text-muted-foreground bg-black/40 hover:bg-amber-500/10 hover:text-amber-400"
             }`}
           >
-            <Anchor size={14} strokeWidth={2.5} /> sp
+            <ArrowDownToLine size={14} strokeWidth={2.5} /> sp
           </button>
         </div>
 
@@ -173,99 +265,17 @@ export function MemoryViewer({ cpu, pc, sp, breakpoints, onToggleBreakpoint }: M
 
                 {/* data bytes - grid layout */}
                 <div className="grid flex-1 grid-cols-8 gap-1.5">
-                  {row.cols.map((col) => {
-                    const hasBreakpoint = breakpoints.has(col.addr);
-                    let bgClass = "bg-black/40";
-                    let textClass = "text-muted-foreground/50";
-
-                    // highlight non-zero values
-                    if (col.val !== 0) {
-                      bgClass = "bg-primary/10";
-                      textClass = "text-primary";
-                    }
-
-                    // breakpoint highlight (red ring)
-                    if (hasBreakpoint) {
-                      bgClass = "bg-red-500/20 ring-2 ring-red-500";
-                      textClass = "text-red-400";
-                    }
-
-                    // pc highlight (green) - takes priority
-                    if (col.addr === pc) {
-                      bgClass = hasBreakpoint ? "bg-primary ring-2 ring-red-500" : "bg-primary";
-                      textClass = "text-black font-extrabold";
-                    }
-                    // sp highlight (amber)
-                    else if (col.addr === sp) {
-                      bgClass = hasBreakpoint ? "bg-amber-500 ring-2 ring-red-500" : "bg-amber-500";
-                      textClass = "text-black font-extrabold";
-                    }
-
-                    const instruction = cpu.memory[col.addr] ?? 0;
-                    const disasm = disassemble(instruction);
-
-                    return (
-                      <ContextMenu key={col.addr}>
-                        <ContextMenuTrigger asChild>
-                          <span
-                            className={`flex h-6 cursor-context-menu items-center justify-center rounded font-mono text-xs font-bold transition-all duration-200 ${bgClass} ${textClass} hover:brightness-110`}
-                            title={`0x${col.addr.toString(16).toUpperCase().padStart(4, "0")}: ${disasm}`}
-                          >
-                            {formatHex(col.val)}
-                          </span>
-                        </ContextMenuTrigger>
-                        <ContextMenuContent className="w-56">
-                          <div className="px-2 py-1.5 text-xs">
-                            <div className="text-muted-foreground">
-                              address:{" "}
-                              <span className="text-primary font-bold">
-                                0x{formatHex(col.addr)}
-                              </span>
-                            </div>
-                            <div className="text-muted-foreground">
-                              value:{" "}
-                              <span className="text-primary font-bold">0x{formatHex(col.val)}</span>
-                            </div>
-                            <div className="text-muted-foreground mt-1">
-                              <span className="font-bold text-amber-400">{disasm}</span>
-                            </div>
-                          </div>
-                          <ContextMenuSeparator />
-                          <ContextMenuItem
-                            onClick={() => onToggleBreakpoint(col.addr)}
-                            className="gap-2"
-                          >
-                            <CircleDot size={14} className={hasBreakpoint ? "text-red-400" : ""} />
-                            {hasBreakpoint ? "remove breakpoint" : "set breakpoint"}
-                          </ContextMenuItem>
-                          <ContextMenuItem
-                            onClick={() =>
-                              navigator.clipboard.writeText(`0x${formatHex(col.addr)}`)
-                            }
-                            className="gap-2"
-                          >
-                            <Copy size={14} />
-                            copy address
-                          </ContextMenuItem>
-                          <ContextMenuItem
-                            onClick={() => navigator.clipboard.writeText(`0x${formatHex(col.val)}`)}
-                            className="gap-2"
-                          >
-                            <Copy size={14} />
-                            copy value
-                          </ContextMenuItem>
-                          <ContextMenuSeparator />
-                          <ContextMenuItem
-                            onClick={() => navigator.clipboard.writeText(disasm)}
-                            className="gap-2"
-                          >
-                            <Trash2 size={14} />
-                            copy disassembly
-                          </ContextMenuItem>
-                        </ContextMenuContent>
-                      </ContextMenu>
-                    );
-                  })}
+                  {row.cols.map((col) => (
+                    <MemoryCell
+                      key={col.addr}
+                      addr={col.addr}
+                      val={col.val}
+                      isPC={col.addr === pc}
+                      isSP={col.addr === sp}
+                      hasBreakpoint={breakpoints.has(col.addr)}
+                      onToggleBreakpoint={onToggleBreakpoint}
+                    />
+                  ))}
                 </div>
               </div>
             ))}

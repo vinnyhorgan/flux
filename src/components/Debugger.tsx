@@ -1,4 +1,4 @@
-import { CircleDot, Cpu, Shield, Zap } from "lucide-react";
+import { ArrowDownToLine, CircleDot, Play, ShieldCheck, ShieldOff } from "lucide-react";
 
 import { CPU, type CPUState } from "../core/cpu";
 import { disassemble } from "../core/disassembler";
@@ -47,7 +47,7 @@ export function Debugger({
         <div className="flex items-center gap-4">
           {/* pc */}
           <div className="flex items-center gap-3">
-            <Cpu size={18} className="text-primary shrink-0" />
+            <Play size={16} fill="currentColor" className="text-primary shrink-0" />
             <div className="flex items-center gap-2">
               <span className="text-muted-foreground text-xs font-bold tracking-wide lowercase">
                 pc
@@ -60,19 +60,18 @@ export function Debugger({
 
           {/* current instruction */}
           <div className="border-primary/10 flex items-center gap-2 border-l pl-4">
-            <span className="bg-primary/10 text-primary rounded px-2 py-1 text-xs font-bold">
+            <span className="bg-primary/10 text-primary w-36 truncate rounded px-2 py-1 text-center text-xs font-bold">
               {disasm}
             </span>
           </div>
 
           {/* sp */}
           <div className="border-primary/10 flex items-center gap-2 border-l pl-4">
+            <ArrowDownToLine size={14} className="shrink-0 text-amber-400" />
             <span className="text-muted-foreground text-xs font-bold tracking-wide lowercase">
               sp
             </span>
-            <span className="text-base font-bold text-amber-400 drop-shadow-[0_0_6px_rgba(245,158,11,0.5)]">
-              {formatHex(state.regs[14])}
-            </span>
+            <span className="text-base font-bold text-amber-400">{formatHex(state.regs[14])}</span>
           </div>
 
           {/* breakpoints indicator */}
@@ -88,29 +87,27 @@ export function Debugger({
             </div>
           )}
 
-          {/* status indicators */}
+          {/* interrupt status */}
           <div className="border-primary/10 flex items-center gap-2 border-l pl-4">
-            {/* interrupt status */}
             <div
               className={`flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-bold lowercase transition-all duration-300 ${
                 state.intEnabled
-                  ? "bg-blue-500/20 text-blue-400 shadow-[0_0_6px_rgba(59,130,246,0.3)]"
+                  ? "bg-blue-500/20 text-blue-400"
                   : "bg-muted/20 text-muted-foreground/50"
               }`}
             >
-              <Shield
-                size={13}
-                strokeWidth={2.5}
-                className={state.intEnabled ? "" : "opacity-50"}
-              />
-              <span>int {state.intEnabled ? "on" : "off"}</span>
+              {state.intEnabled ? (
+                <ShieldCheck size={13} strokeWidth={2.5} />
+              ) : (
+                <ShieldOff size={13} strokeWidth={2.5} className="opacity-50" />
+              )}
+              <span>int</span>
             </div>
           </div>
         </div>
 
         {/* flags */}
-        <div className="flex items-center gap-2">
-          <Zap size={14} className="text-muted-foreground shrink-0" />
+        <div className="flex items-center gap-1.5">
           <div className="border-primary/10 flex items-center gap-1 rounded border bg-black/40 p-1">
             {["Z", "N", "C", "V"].map((flag) => (
               <span
