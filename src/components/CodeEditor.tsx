@@ -32,7 +32,7 @@ const registers = /^(r\d{1,2}|sp|lr)\b/i;
 
 const systemConstants = /^(ivt|epc|eflags|uart_tx|uart_rx|uart_stat)\b/i;
 
-const directives = /^\.(org|word|define)\b/i;
+const directives = /^\.(org|word|define|equ|ascii|asciiz|string|align|space|skip)\b/i;
 
 const instructions = new RegExp(
   "^(" +
@@ -41,7 +41,7 @@ const instructions = new RegExp(
     // branch base
     "b|" +
     // pseudo-ops
-    "nop|mov|cmp|neg|jmp|ret|tst|clr|inc|dec|halt|rti|" +
+    "nop|mov|cmp|neg|jmp|call|ret|tst|clr|inc|dec|halt|rti|" +
     // macros
     "li|not|push|pop|" +
     // branch variants
@@ -61,11 +61,39 @@ const fluxAssembly = StreamLanguage.define({
       return "comment";
     }
 
-    // directives (.org, .word, .define)
+    // string literals
+    if (stream.peek() === '"') {
+      stream.next();
+      while (!stream.eol()) {
+        const ch = stream.next();
+        if (ch === '"') break;
+        if (ch === "\\") stream.next(); // skip escaped char
+      }
+      return "string";
+    }
+
+    // character literals
+    if (stream.peek() === "'") {
+      stream.next();
+      if (stream.peek() === "\\") {
+        stream.next();
+        stream.next();
+      } else {
+        stream.next();
+      }
+      if (stream.peek() === "'") stream.next();
+      return "string";
+    }
+
+    // directives
     if (stream.match(directives)) return "keyword";
 
-    // hex numbers
-    if (stream.match(/^0x[0-9a-fA-F]+/)) return "number";
+    // binary numbers
+    if (stream.match(/^0b[01]+/i)) return "number";
+
+    // hex numbers (0x or $)
+    if (stream.match(/^0x[0-9a-fA-F]+/i)) return "number";
+    if (stream.match(/^\$[0-9a-fA-F]+/)) return "number";
 
     // decimal numbers (including negative)
     if (stream.match(/^-?\d+/)) return "number";
@@ -84,6 +112,9 @@ const fluxAssembly = StreamLanguage.define({
 
     // label references / other identifiers
     if (stream.match(/^[a-zA-Z_][a-zA-Z0-9_]*/)) return "variableName.special";
+
+    // operators for expressions
+    if (stream.match(/^[+\-*/]/)) return "operator";
 
     // punctuation
     if (stream.match(/^[(),]/)) return "punctuation";

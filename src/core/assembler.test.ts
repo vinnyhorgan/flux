@@ -762,3 +762,224 @@ target: halt
     expect(binary.length).toBe(2);
   });
 });
+
+describe("Assembler - Character Literals", () => {
+  it("should parse simple character literals", () => {
+    const binary = assemble(".WORD 'A'");
+    expect(binary[0]).toBe(65);
+  });
+
+  it("should parse escape sequence \\n", () => {
+    const binary = assemble(".WORD '\\n'");
+    expect(binary[0]).toBe(10);
+  });
+
+  it("should parse escape sequence \\r", () => {
+    const binary = assemble(".WORD '\\r'");
+    expect(binary[0]).toBe(13);
+  });
+
+  it("should parse escape sequence \\t", () => {
+    const binary = assemble(".WORD '\\t'");
+    expect(binary[0]).toBe(9);
+  });
+
+  it("should parse escape sequence \\0", () => {
+    const binary = assemble(".WORD '\\0'");
+    expect(binary[0]).toBe(0);
+  });
+
+  it("should use char literal in LI", () => {
+    const binary = assemble("LI r1, 'X'");
+    expect(binary.length).toBe(2);
+    // 'X' = 88 = 0x58, upper=0, lower=88
+    expect(binary[0] & 0xff).toBe(0); // LUI upper
+    expect(binary[1] & 0xff).toBe(88); // ADDI lower
+  });
+});
+
+describe("Assembler - Binary Literals", () => {
+  it("should parse binary literal 0b1010", () => {
+    const binary = assemble(".WORD 0b1010");
+    expect(binary[0]).toBe(10);
+  });
+
+  it("should parse binary literal 0B11111111", () => {
+    const binary = assemble(".WORD 0B11111111");
+    expect(binary[0]).toBe(255);
+  });
+
+  it("should use binary literal in instructions", () => {
+    const binary = assemble("ADDI r1, 0b00001111");
+    expect(binary[0] & 0xff).toBe(15);
+  });
+});
+
+describe("Assembler - Hex Literals with $", () => {
+  it("should parse $FF as hex", () => {
+    const binary = assemble(".WORD $FF");
+    expect(binary[0]).toBe(255);
+  });
+
+  it("should parse $1234 as hex", () => {
+    const binary = assemble(".WORD $1234");
+    expect(binary[0]).toBe(0x1234);
+  });
+});
+
+describe("Assembler - String Directives", () => {
+  it("should handle .ASCII directive", () => {
+    const binary = assemble('.ASCII "Hi"');
+    expect(binary.length).toBe(2);
+    expect(binary[0]).toBe(72); // 'H'
+    expect(binary[1]).toBe(105); // 'i'
+  });
+
+  it("should handle .ASCIIZ directive with null terminator", () => {
+    const binary = assemble('.ASCIIZ "Hi"');
+    expect(binary.length).toBe(3);
+    expect(binary[0]).toBe(72); // 'H'
+    expect(binary[1]).toBe(105); // 'i'
+    expect(binary[2]).toBe(0); // null
+  });
+
+  it("should handle .STRING as alias for .ASCIIZ", () => {
+    const binary = assemble('.STRING "AB"');
+    expect(binary.length).toBe(3);
+    expect(binary[2]).toBe(0);
+  });
+
+  it("should handle escape sequences in strings", () => {
+    const binary = assemble('.ASCII "A\\nB"');
+    expect(binary.length).toBe(3);
+    expect(binary[0]).toBe(65); // 'A'
+    expect(binary[1]).toBe(10); // '\n'
+    expect(binary[2]).toBe(66); // 'B'
+  });
+});
+
+describe("Assembler - .EQU Directive", () => {
+  it("should accept .EQU as alias for .DEFINE", () => {
+    const source = `
+      .EQU SIZE 10
+      ADDI r1, SIZE
+    `;
+    const binary = assemble(source);
+    expect(binary[0] & 0xff).toBe(10);
+  });
+});
+
+describe("Assembler - .ALIGN Directive", () => {
+  it("should align to 4-word boundary", () => {
+    const source = `
+      NOP
+      .ALIGN 4
+      NOP
+    `;
+    const binary = assemble(source);
+    expect(binary.length).toBe(5); // 1 + 3 padding + 1
+    expect((binary[4] >> 12) & 0xf).toBe(Opcode.ADD); // NOP at position 4
+  });
+
+  it("should not add padding if already aligned", () => {
+    const source = `
+      NOP
+      NOP
+      .ALIGN 2
+      NOP
+    `;
+    const binary = assemble(source);
+    expect(binary.length).toBe(3); // already at position 2, no padding needed
+  });
+});
+
+describe("Assembler - .SPACE/.SKIP Directive", () => {
+  it("should reserve N words with .SPACE", () => {
+    const source = `
+      NOP
+      .SPACE 5
+      NOP
+    `;
+    const binary = assemble(source);
+    expect(binary.length).toBe(7); // 1 + 5 zeros + 1
+    expect(binary[1]).toBe(0);
+    expect(binary[5]).toBe(0);
+  });
+
+  it("should accept .SKIP as alias for .SPACE", () => {
+    const source = `
+      NOP
+      .SKIP 3
+      NOP
+    `;
+    const binary = assemble(source);
+    expect(binary.length).toBe(5);
+  });
+});
+
+describe("Assembler - Expression Evaluation", () => {
+  it("should evaluate addition: label+2", () => {
+    const source = `
+      .DEFINE BASE 100
+      LI r1, BASE+5
+    `;
+    const binary = assemble(source);
+    // 105 = 0x69, upper=0, lower=105
+    expect(binary[0] & 0xff).toBe(0);
+    expect(binary[1] & 0xff).toBe(105);
+  });
+
+  it("should evaluate subtraction: label-2", () => {
+    const source = `
+      .DEFINE VAL 50
+      LI r1, VAL-10
+    `;
+    const binary = assemble(source);
+    expect(binary[1] & 0xff).toBe(40);
+  });
+
+  it("should evaluate multiplication: SIZE*4", () => {
+    const source = `
+      .DEFINE SIZE 10
+      LI r1, SIZE*4
+    `;
+    const binary = assemble(source);
+    expect(binary[1] & 0xff).toBe(40);
+  });
+
+  it("should evaluate division: TOTAL/2", () => {
+    const source = `
+      .DEFINE TOTAL 100
+      LI r1, TOTAL/2
+    `;
+    const binary = assemble(source);
+    expect(binary[1] & 0xff).toBe(50);
+  });
+});
+
+describe("Assembler - CALL Pseudo-op", () => {
+  it("should expand CALL to LI lr + JMP", () => {
+    const source = `
+      CALL func
+      HALT
+func: RET
+    `;
+    const binary = assemble(source);
+    // CALL expands to 3 words: LUI lr, ADDI lr, B
+    expect(binary.length).toBe(5); // CALL=3, HALT=1, RET=1
+  });
+
+  it("should set return address correctly", () => {
+    const source = `
+      CALL func
+      HALT
+func: RET
+    `;
+    const binary = assemble(source);
+    // CALL is at PC 0, so return address is PC+3 = 3
+    // LUI lr, 0 (upper byte of 3)
+    expect((binary[0] >> 8) & 0xf).toBe(15); // lr = r15
+    // ADDI lr, 3 (lower byte of 3)
+    expect(binary[1] & 0xff).toBe(3);
+  });
+});

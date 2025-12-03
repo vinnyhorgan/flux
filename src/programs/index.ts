@@ -28,7 +28,7 @@ export const programs: Program[] = [
 ; the classic first program. prints "hello
 ; world" to the terminal using uart output.
 ;
-; concepts: li macro, memory-mapped io, loops
+; concepts: li, .string, memory-mapped io
 ; ============================================
 
 .org 0x0000
@@ -50,11 +50,9 @@ print_loop:
 done:
   halt                 ; stop execution
 
-; string data - each character is one word (ascii values)
-; 'hello world' = 104 101 108 108 111 32 119 111 114 108 100
+; string data using .string directive (null-terminated)
 message:
-  .word 104, 101, 108, 108, 111, 32
-  .word 119, 111, 114, 108, 100, 0
+  .string "hello world"
 `,
   },
   {
@@ -68,21 +66,25 @@ message:
 ; counts from 0 to 9, printing each digit.
 ; demonstrates loops and ascii conversion.
 ;
-; concepts: loops, comparison, ascii math
+; concepts: loops, comparison, char literals
 ; ============================================
 
 .org 0x0000
 
+.equ ZERO_CHAR '0'   ; ascii code for '0'
+.equ NEWLINE   '\\n'  ; newline character
+.equ MAX_COUNT 10    ; count from 0 to 9
+
 main:
   li r1, 0             ; r1 = counter (starts at 0)
-  li r2, 10            ; r2 = limit (stop at 10)
+  li r2, MAX_COUNT     ; r2 = limit
 
 count_loop:
   cmp r1, r2           ; compare counter to limit
   beq done             ; if equal, we're done
 
-  ; convert digit to ascii ('0' = 48)
-  li r3, 48            ; ascii offset for '0'
+  ; convert digit to ascii
+  li r3, ZERO_CHAR     ; ascii offset for '0'
   add r4, r1, r3       ; r4 = ascii character
 
   ; print the digit
@@ -90,7 +92,7 @@ count_loop:
   sw r4, 0(r5)
 
   ; print newline
-  li r4, 10            ; newline character
+  li r4, NEWLINE
   sw r4, 0(r5)
 
   inc r1               ; increment counter
@@ -117,9 +119,12 @@ done:
 
 .org 0x0000
 
+.equ PROMPT    '>'   ; prompt character
+.equ RX_READY  0b10  ; bit 1 = rx ready flag
+
 main:
-  ; print prompt '>'
-  li r1, 62            ; '>' character
+  ; print prompt
+  li r1, PROMPT
   li r2, UART_TX
   sw r1, 0(r2)
 
@@ -127,7 +132,7 @@ echo_loop:
   ; check if character available
   li r1, UART_STAT
   lw r2, 0(r1)
-  li r3, 2             ; rx ready flag (bit 1)
+  li r3, RX_READY      ; rx ready flag (bit 1)
   and r2, r2, r3
   beq echo_loop        ; no data, keep polling
 
@@ -151,18 +156,22 @@ echo_loop:
 ; fibonacci sequence
 ; ============================================
 ; calculates fibonacci numbers and prints
-; them. stops when overflow would occur.
+; them using a subroutine for number output.
 ;
-; concepts: addition, registers, print_num
+; concepts: call/ret, stack, subroutines
 ; ============================================
 
 .org 0x0000
 
+.equ MAX_ITER  10    ; number of fibonacci values
+.equ NEWLINE   '\\n'
+
 main:
-  li r1, 0             ; fib(n-2)
-  li r2, 1             ; fib(n-1)
-  li r10, 10           ; max iterations
-  li r11, 0            ; counter
+  li sp, $FE00        ; initialize stack
+  li r1, 0            ; fib(n-2)
+  li r2, 1            ; fib(n-1)
+  li r10, MAX_ITER    ; iteration limit
+  li r11, 0           ; counter
 
 fib_loop:
   cmp r11, r10
@@ -173,15 +182,14 @@ fib_loop:
   push r1
   push r2
   push r11
-  jmp print_num
-print_ret:
+  call print_num
   pop r11
   pop r2
   pop r1
 
   ; print newline
   li r3, UART_TX
-  li r4, 10
+  li r4, NEWLINE
   sw r4, 0(r3)
 
   ; calculate next: r1, r2 = r2, r1+r2
@@ -197,7 +205,6 @@ done:
 
 ; ----------------------------------------
 ; print_num: prints number in r4 as decimal
-; uses r4-r9, returns via print_ret
 ; ----------------------------------------
 print_num:
   li r5, 0             ; digit count
@@ -206,13 +213,12 @@ print_num:
   ; handle zero specially
   cmp r4, r0
   bne extract_digits
-  li r7, 48            ; '0'
+  li r7, '0'
   li r8, UART_TX
   sw r7, 0(r8)
-  jmp print_ret
+  ret
 
 extract_digits:
-  ; extract digits by repeated division
   cmp r4, r0
   beq print_digits
 
@@ -224,9 +230,7 @@ mod_loop:
   sub r7, r7, r6
   jmp mod_loop
 got_digit:
-  ; push digit
-  add r7, r7, r0       ; digit in r7
-  li r8, 48
+  li r8, '0'
   add r7, r7, r8       ; convert to ascii
   push r7
   inc r5
@@ -245,12 +249,15 @@ div_done:
 
 print_digits:
   cmp r5, r0
-  beq print_ret
+  beq print_num_done
   pop r7
   li r8, UART_TX
   sw r7, 0(r8)
   dec r5
   jmp print_digits
+
+print_num_done:
+  ret
 `,
   },
 ];

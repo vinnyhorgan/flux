@@ -168,6 +168,8 @@ export const PSEUDO_OPS: Record<string, PseudoOpDef> = {
   NEG: { mnemonic: "NEG", mapping: "SUB rd, r0, rs" },
   // unconditional jump to label
   JMP: { mnemonic: "JMP", mapping: "B AL, label" },
+  // call subroutine (saves return address in lr)
+  CALL: { mnemonic: "CALL", mapping: "LI lr, ret_addr; JMP label" },
   // return from subroutine
   RET: { mnemonic: "RET", mapping: "JALR r0, r15" },
   // test rs and rt, sets flags accordingly

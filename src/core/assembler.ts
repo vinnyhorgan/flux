@@ -61,30 +61,212 @@ const PSEUDO_OPS: Record<string, boolean> = {
   JMP: true,
   HALT: true,
   RTI: true,
+  CALL: true,
 };
+
+/**
+ * parses a character literal like 'A' or '\n'
+ * @returns ascii value or null if not a char literal
+ */
+function parseCharLiteral(str: string): number | null {
+  // handle escaped characters
+  if (str.length === 4 && str.startsWith("'\\") && str.endsWith("'")) {
+    const escaped = str[2];
+    switch (escaped) {
+      case "N":
+        return 10; // newline
+      case "R":
+        return 13; // carriage return
+      case "T":
+        return 9; // tab
+      case "0":
+        return 0; // null
+      case "\\":
+        return 92; // backslash
+      case "'":
+        return 39; // single quote
+      default:
+        return null;
+    }
+  }
+
+  // handle regular characters like 'A'
+  if (str.length === 3 && str.startsWith("'") && str.endsWith("'")) {
+    return str.charCodeAt(1);
+  }
+
+  return null;
+}
+
+/**
+ * parses a numeric literal (decimal, hex, or binary)
+ * @returns parsed number or NaN if invalid
+ */
+function parseNumericLiteral(str: string): number {
+  const up = str.toUpperCase();
+
+  // binary: 0b1010
+  if (up.startsWith("0B")) {
+    const val = parseInt(up.substring(2), 2);
+    return val;
+  }
+
+  // hex: 0x1A or $1A
+  if (up.startsWith("0X")) {
+    return parseInt(up.substring(2), 16);
+  }
+  if (up.startsWith("$")) {
+    return parseInt(up.substring(1), 16);
+  }
+
+  // decimal (may be negative)
+  return parseInt(str, 10);
+}
+
+/**
+ * parses a string literal and returns array of ascii codes
+ * supports escape sequences: \n \r \t \0 \\ \"
+ */
+function parseStringLiteral(str: string): number[] {
+  if (!str.startsWith('"') || !str.endsWith('"')) {
+    throw new Error(`invalid string literal: ${str}`);
+  }
+
+  const content = str.slice(1, -1);
+  const result: number[] = [];
+
+  for (let i = 0; i < content.length; i++) {
+    if (content[i] === "\\") {
+      i++;
+      switch (content[i]) {
+        case "n":
+          result.push(10);
+          break;
+        case "r":
+          result.push(13);
+          break;
+        case "t":
+          result.push(9);
+          break;
+        case "0":
+          result.push(0);
+          break;
+        case "\\":
+          result.push(92);
+          break;
+        case '"':
+          result.push(34);
+          break;
+        default:
+          throw new Error(`unknown escape sequence: \\${content[i]}`);
+      }
+    } else {
+      result.push(content.charCodeAt(i));
+    }
+  }
+
+  return result;
+}
+
+/**
+ * evaluates simple expressions like "label+2" or "SIZE*4"
+ * supports: +, -, *, /
+ */
+function evaluateExpression(str: string, symbols: SymbolTable): number {
+  // try simple value first
+  const simple = resolveSimpleValue(str, symbols);
+  if (!isNaN(simple)) return simple;
+
+  // try addition: A+B
+  const addMatch = str.match(/^(.+)\+(.+)$/);
+  if (addMatch) {
+    const left = evaluateExpression(addMatch[1], symbols);
+    const right = evaluateExpression(addMatch[2], symbols);
+    return (left + right) & 0xffff;
+  }
+
+  // try subtraction: A-B (but not negative numbers)
+  const subMatch = str.match(/^(.+)-([^-].*)$/);
+  if (subMatch && subMatch[1].length > 0) {
+    const left = evaluateExpression(subMatch[1], symbols);
+    const right = evaluateExpression(subMatch[2], symbols);
+    return (left - right) & 0xffff;
+  }
+
+  // try multiplication: A*B
+  const mulMatch = str.match(/^(.+)\*(.+)$/);
+  if (mulMatch) {
+    const left = evaluateExpression(mulMatch[1], symbols);
+    const right = evaluateExpression(mulMatch[2], symbols);
+    return (left * right) & 0xffff;
+  }
+
+  // try division: A/B
+  const divMatch = str.match(/^(.+)\/(.+)$/);
+  if (divMatch) {
+    const left = evaluateExpression(divMatch[1], symbols);
+    const right = evaluateExpression(divMatch[2], symbols);
+    if (right === 0) throw new Error("division by zero");
+    return Math.floor(left / right) & 0xffff;
+  }
+
+  throw new Error(`invalid expression '${str}'`);
+}
+
+/**
+ * resolves a simple value: number, char literal, or symbol
+ */
+function resolveSimpleValue(str: string, symbols: SymbolTable): number {
+  const up = str.toUpperCase();
+
+  // check symbol table first
+  if (up in symbols) return symbols[up];
+
+  // try char literal
+  const charVal = parseCharLiteral(up);
+  if (charVal !== null) return charVal;
+
+  // try numeric literal
+  return parseNumericLiteral(str);
+}
 
 /**
  * calculates the number of machine words an instruction will consume
  * accounts for multi-word expansions of macros
  */
-const getInstructionSize = (parts: string[]): number => {
+function getInstructionSize(parts: string[], rawLine: string): number {
   const mnemonic = parts[0];
+
   if (mnemonic === ".WORD") return parts.length - 1;
   if (mnemonic === ".ORG") return 0;
-  if (mnemonic === ".DEFINE") return 0;
+  if (mnemonic === ".DEFINE" || mnemonic === ".EQU") return 0;
+  if (mnemonic === ".ALIGN") return 0; // handled specially
+  if (mnemonic === ".SPACE" || mnemonic === ".SKIP") {
+    const count = parseNumericLiteral(parts[1]);
+    return isNaN(count) ? 0 : count;
+  }
+  if (mnemonic === ".ASCII" || mnemonic === ".ASCIIZ" || mnemonic === ".STRING") {
+    // extract string from raw line to preserve case and spaces
+    const match = rawLine.match(/"([^"]*)"/);
+    if (!match) return 0;
+    const len = match[1].replace(/\\./g, "X").length; // escape sequences count as 1
+    return mnemonic === ".ASCIIZ" || mnemonic === ".STRING" ? len + 1 : len;
+  }
 
   if (["LI", "PUSH", "POP", "NOT"].includes(mnemonic)) return 2;
+  if (mnemonic === "CALL") return 3;
   if (mnemonic.endsWith(":")) return 0;
   return 1;
-};
+}
 
 /**
  * tokenizes a line of assembly source
  * strips comments, normalizes whitespace, uppercases mnemonics
+ * preserves string literals
  * @param line - raw assembly source line
  * @returns array of uppercase tokens
  */
-const tokenize = (line: string): string[] => {
+function tokenize(line: string): string[] {
   const commentIdx = line.indexOf(";");
   const text = commentIdx !== -1 ? line.substring(0, commentIdx) : line;
   return text
@@ -92,7 +274,15 @@ const tokenize = (line: string): string[] => {
     .split(/[\s,]+/)
     .filter(Boolean)
     .map((s) => s.toUpperCase());
-};
+}
+
+/**
+ * extracts a string literal from a raw line (preserves case)
+ */
+function extractStringLiteral(line: string): string | null {
+  const match = line.match(/"([^"]*)"/);
+  return match ? `"${match[1]}"` : null;
+}
 
 /**
  * assembles flux-16 assembly source code into machine code
@@ -101,9 +291,25 @@ const tokenize = (line: string): string[] => {
  * 1. first pass: resolves labels and symbol definitions
  * 2. second pass: generates machine code with resolved addresses
  *
+ * supported directives:
+ * - .org ADDRESS - set program counter
+ * - .define NAME VALUE - define constant (alias: .equ)
+ * - .word V1, V2, ... - emit word values
+ * - .ascii "string" - emit string as words (no null terminator)
+ * - .asciiz "string" - emit null-terminated string (alias: .string)
+ * - .align N - align to N-word boundary
+ * - .space N - reserve N words of zero (alias: .skip)
+ *
+ * supported literals:
+ * - decimal: 42, -10
+ * - hex: 0x2A, $2A
+ * - binary: 0b101010
+ * - char: 'A', '\n'
+ * - expressions: label+2, SIZE*4
+ *
  * @param source - assembly source code as string
  * @returns binary machine code ready to load into cpu
- * @throws assemblerError with line number on syntax or semantic errors
+ * @throws AssemblerError with line number on syntax or semantic errors
  */
 export function assemble(source: string): Uint16Array {
   const lines = source.split("\n");
@@ -118,27 +324,38 @@ export function assemble(source: string): Uint16Array {
 
     const mnemonic = parts[0];
 
-    // handle definitions
-    if (mnemonic === ".DEFINE") {
-      if (parts.length < 3) throw new AssemblerError(i + 1, "incomplete .DEFINE");
+    // handle definitions (.define and .equ)
+    if (mnemonic === ".DEFINE" || mnemonic === ".EQU") {
+      if (parts.length < 3) throw new AssemblerError(i + 1, `incomplete ${mnemonic}`);
       const name = parts[1];
-      const valStr = parts[2];
+      const valStr = parts.slice(2).join("");
 
-      const val = parseInt(valStr);
-      if (isNaN(val))
-        throw new AssemblerError(i + 1, `invalid value '${valStr}' for constant '${name}'`);
-      if (symbols[name] !== undefined)
+      // check for duplicate before evaluating
+      if (symbols[name] !== undefined && !SYSTEM_CONSTANTS[name])
         throw new AssemblerError(i + 1, `duplicate symbol '${name}'`);
-      symbols[name] = val;
+
+      // evaluate expression for value
+      try {
+        const val = evaluateExpression(valStr, symbols);
+        symbols[name] = val;
+      } catch {
+        throw new AssemblerError(i + 1, `invalid value for constant '${name}'`);
+      }
       continue;
     }
 
     // handle org
     if (mnemonic === ".ORG") {
       if (parts.length < 2) throw new AssemblerError(i + 1, "missing address for .ORG");
-      const addr = parseInt(parts[1]);
+      const addr = parseNumericLiteral(parts[1]);
       if (isNaN(addr)) throw new AssemblerError(i + 1, "invalid .ORG address");
       pc = addr;
+      continue;
+    }
+
+    // handle align (just count, don't know final alignment yet)
+    if (mnemonic === ".ALIGN") {
+      // will handle in pass 2
       continue;
     }
 
@@ -148,9 +365,9 @@ export function assemble(source: string): Uint16Array {
         throw new AssemblerError(i + 1, `duplicate label '${label}'`);
       }
       symbols[label] = pc;
-      if (parts.length > 1) pc += getInstructionSize(parts.slice(1));
+      if (parts.length > 1) pc += getInstructionSize(parts.slice(1), lines[i]);
     } else {
-      pc += getInstructionSize(parts);
+      pc += getInstructionSize(parts, lines[i]);
     }
   }
 
@@ -163,12 +380,35 @@ export function assemble(source: string): Uint16Array {
     let mnemonic = parts[0];
     let args = parts.slice(1);
 
-    if (mnemonic === ".DEFINE") continue;
+    if (mnemonic === ".DEFINE" || mnemonic === ".EQU") continue;
 
     if (mnemonic === ".ORG") {
-      const target = parseInt(args[0]);
+      const target = parseNumericLiteral(args[0]);
       if (target < pc) throw new AssemblerError(i + 1, ".ORG cannot move backwards");
       while (pc < target) {
+        binary.push(0);
+        pc++;
+      }
+      continue;
+    }
+
+    if (mnemonic === ".ALIGN") {
+      if (args.length < 1) throw new AssemblerError(i + 1, "missing alignment value for .ALIGN");
+      const alignment = parseNumericLiteral(args[0]);
+      if (isNaN(alignment) || alignment < 1)
+        throw new AssemblerError(i + 1, "invalid alignment value");
+      while (pc % alignment !== 0) {
+        binary.push(0);
+        pc++;
+      }
+      continue;
+    }
+
+    if (mnemonic === ".SPACE" || mnemonic === ".SKIP") {
+      if (args.length < 1) throw new AssemblerError(i + 1, `missing count for ${mnemonic}`);
+      const count = parseNumericLiteral(args[0]);
+      if (isNaN(count) || count < 0) throw new AssemblerError(i + 1, "invalid space count");
+      for (let j = 0; j < count; j++) {
         binary.push(0);
         pc++;
       }
@@ -182,12 +422,39 @@ export function assemble(source: string): Uint16Array {
     }
 
     try {
+      // .word directive
       if (mnemonic === ".WORD") {
         for (const arg of args) {
-          const val = resolveImm(arg, symbols);
+          const val = evaluateExpression(arg, symbols);
           binary.push(val & 0xffff);
           pc++;
         }
+        continue;
+      }
+
+      // .ascii directive (no null terminator)
+      if (mnemonic === ".ASCII") {
+        const strLit = extractStringLiteral(lines[i]);
+        if (!strLit) throw new Error("missing string literal for .ASCII");
+        const chars = parseStringLiteral(strLit);
+        for (const c of chars) {
+          binary.push(c & 0xffff);
+          pc++;
+        }
+        continue;
+      }
+
+      // .asciiz / .string directive (null terminated)
+      if (mnemonic === ".ASCIIZ" || mnemonic === ".STRING") {
+        const strLit = extractStringLiteral(lines[i]);
+        if (!strLit) throw new Error(`missing string literal for ${mnemonic}`);
+        const chars = parseStringLiteral(strLit);
+        for (const c of chars) {
+          binary.push(c & 0xffff);
+          pc++;
+        }
+        binary.push(0); // null terminator
+        pc++;
         continue;
       }
 
@@ -212,7 +479,7 @@ function encodeInstruction(
   // macros
   if (mnemonic === "LI") {
     const rd = parseReg(args[0]);
-    const val = resolveImm(args[1], symbols);
+    const val = evaluateExpression(args[1], symbols);
     let upper = (val >>> 8) & 0xff;
     let lower = val & 0xff;
 
@@ -259,7 +526,7 @@ function encodeInstruction(
       case "DEC":
         return [encodeJ(Opcode.ADDI, parseReg(args[0]), 0xff)];
       case "RET":
-        return [encodeR(Opcode.JALR, 0, 15, 0)];
+        return [encodeR(Opcode.JALR, 0, R_LINK, 0)];
       case "HALT":
         return [encodeJ(Opcode.SYS, 0, 0)];
       case "RTI":
@@ -267,6 +534,27 @@ function encodeInstruction(
       case "JMP": {
         const off = resolveOffset(args[0], symbols, pc);
         return [encodeB(Condition.AL, off)];
+      }
+      case "CALL": {
+        // call label -> li lr, ret_addr; jmp label
+        // call expands to 3 words: lui lr, hi; addi lr, lo; b target
+        // return address is pc + 3 (instruction after the call)
+        const target = evaluateExpression(args[0], symbols);
+        const retAddr = pc + 3;
+        let upper = (retAddr >>> 8) & 0xff;
+        let lower = retAddr & 0xff;
+        if (lower > 127) {
+          upper = (upper + 1) & 0xff;
+          lower = lower - 256;
+        }
+        // branch offset is relative to pc+2 (the branch instruction itself)
+        const off = target - (pc + 2 + 1);
+        if (off < -128 || off > 127) throw new Error(`call target too far: ${off}`);
+        return [
+          encodeJ(Opcode.LUI, R_LINK, upper),
+          encodeJ(Opcode.ADDI, R_LINK, lower & 0xff),
+          encodeB(Condition.AL, off),
+        ];
       }
     }
   }
@@ -289,18 +577,17 @@ function encodeInstruction(
       return [encodeR(op, parseReg(args[0]), parseReg(args[1]), parseReg(args[2]))];
     case "I": {
       if (op === Opcode.LW || op === Opcode.SW) {
-        // use updated parsemem that supports symbols
         const { offset, reg } = parseMem(args[1], symbols);
         return [encodeI(op, parseReg(args[0]), reg, offset)];
       }
       // shifts (sll, sra, srl)
-      const imm4 = resolveImm(args[2], symbols);
+      const imm4 = evaluateExpression(args[2], symbols);
       if (imm4 < 0 || imm4 > 15) throw new Error(`immediate '${imm4}' out of range (0-15)`);
       return [encodeI(op, parseReg(args[0]), parseReg(args[1]), imm4)];
     }
     case "A": {
       // addi, lui
-      const imm8 = resolveImm(args[1], symbols);
+      const imm8 = evaluateExpression(args[1], symbols);
       if (imm8 < -128 || imm8 > 255)
         throw new Error(`immediate '${imm8}' out of range (-128 to 255)`);
       return [encodeJ(op, parseReg(args[0]), imm8 & 0xff)];
@@ -308,7 +595,7 @@ function encodeInstruction(
     case "B":
       throw new Error(`use branch aliases (beq, bne) instead of bcc`);
     case "S": {
-      const immSys = resolveImm(args[0], symbols);
+      const immSys = evaluateExpression(args[0], symbols);
       if (immSys < 0 || immSys > 255) throw new Error(`syscall immediate '${immSys}' out of range`);
       return [encodeJ(op, 0, immSys)];
     }
@@ -332,15 +619,13 @@ function parseReg(str: string): number {
 
 // memory parser with symbol support
 function parseMem(str: string, symbols: SymbolTable): { offset: number; reg: number } {
-  // regex modified to capture the first part as a string, allowing constants
   const match = str.match(/^(.+)\((R\d+|SP|LR|LINK)\)$/i);
   if (!match) throw new Error(`invalid memory syntax '${str}'. use offset(rx)`);
 
   const offsetStr = match[1];
   const regStr = match[2].toUpperCase();
 
-  // resolve offset using resolveimm to handle numbers or symbols
-  const offset = resolveImm(offsetStr, symbols);
+  const offset = evaluateExpression(offsetStr, symbols);
 
   let reg = 0;
   if (regStr === "SP") reg = R_SP;
@@ -353,17 +638,8 @@ function parseMem(str: string, symbols: SymbolTable): { offset: number; reg: num
   return { offset, reg };
 }
 
-function resolveImm(str: string, symbols: SymbolTable): number {
-  const up = str.toUpperCase();
-  if (up in symbols) return symbols[up];
-
-  const val = parseInt(str);
-  if (isNaN(val)) throw new Error(`invalid immediate '${str}'`);
-  return val;
-}
-
 function resolveOffset(str: string, symbols: SymbolTable, pc: number): number {
-  const target = resolveImm(str, symbols);
+  const target = evaluateExpression(str, symbols);
   const offset = target - (pc + 1);
   if (offset < -128 || offset > 127) throw new Error(`branch offset ${offset} out of range`);
   return offset;
