@@ -4,7 +4,7 @@ import { StreamLanguage } from "@codemirror/language";
 import { tags as t } from "@lezer/highlight";
 import { createTheme } from "@uiw/codemirror-themes";
 import CodeMirror, { EditorView } from "@uiw/react-codemirror";
-import { Check, Copy, FileCode, RotateCcw } from "lucide-react";
+import { Check, ChevronDown, Copy, FileCode } from "lucide-react";
 
 import {
   AlertDialog,
@@ -15,8 +15,17 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+
+import { type Program, programs } from "../programs";
 
 // --- flux-16 language definition ---
 const registers = /^(r\d{1,2}|sp|lr)\b/i;
@@ -187,74 +196,6 @@ interface CodeEditorProps {
 }
 
 /**
- * default example program - interactive echo shell
- * demonstrates basic uart io and polling loops
- */
-const DEFAULT_CODE = `
-; ============================================
-; flux-16 echo shell
-; ============================================
-; a simple interactive terminal that echoes
-; back every character you type. demonstrates
-; polling-based uart i/o and basic looping.
-;
-; memory map:
-;   0xff00 - IVT (interrupt vector table)
-;   0xff10 - UART_TX (write characters here)
-;   0xff11 - UART_RX (read characters here)
-;   0xff12 - UART_STAT (bit 1 = data ready)
-; ============================================
-
-.org 0x0000              ; start program at address 0x0000
-
-main:
-    ; --- setup stack pointer ---
-    li SP, 0xfe00        ; initialize stack at top of user memory
-                         ; (grows downward from 0xfe00)
-
-    ; --- setup interrupt handler ---
-    li r1, isr_ignore    ; load address of our interrupt handler
-    li r2, IVT           ; load IVT address (0xff00)
-    sw r1, 0(r2)         ; store handler address in ivt
-                         ; now interrupts will jump to isr_ignore
-
-    ; --- print prompt character '>' (ascii 62) ---
-    li r1, 62            ; load '>' character
-    li r2, UART_TX       ; load uart transmit register address
-    sw r1, 0(r2)         ; write character to terminal
-                         ; this prints our initial prompt
-
-loop:
-    ; --- check if character is available ---
-    li r1, UART_STAT     ; load uart status register address
-    lw r2, 0(r1)         ; read status byte
-    li r4, 2             ; load mask for bit 1 (rx ready flag)
-    and r2, r2, r4       ; check if bit 1 is set
-    beq loop             ; if zero (no data), keep polling
-                         ; this is a busy-wait loop
-
-    ; --- read character from uart ---
-    li r1, UART_RX       ; load uart receive register address
-    lw r3, 0(r1)         ; read character into r3
-                         ; reading consumes the character
-
-    ; --- echo character back to terminal ---
-    li r1, UART_TX       ; load uart transmit register address
-    sw r3, 0(r1)         ; write character to output
-                         ; user sees what they typed
-
-    ; --- loop forever ---
-    jmp loop             ; jump back to check for next character
-                         ; this creates an infinite echo loop
-
-isr_ignore:
-    ; --- dummy interrupt handler ---
-    sys 1                ; return from interrupt (rti)
-                         ; we don't handle interrupts in this demo
-                         ; but we need a handler installed anyway
-`.trim();
-
-/**
  * flux-16 assembly code editor
  *
  * features:
@@ -262,7 +203,7 @@ isr_ignore:
  * - line numbers and cursor position tracking
  * - local storage persistence
  * - copy to clipboard
- * - reset to default program
+ * - example program selector
  * - vim-style monospace display
  */
 export function CodeEditor({ value, onChange }: CodeEditorProps) {
@@ -270,6 +211,7 @@ export function CodeEditor({ value, onChange }: CodeEditorProps) {
   const [cursorPos, setCursorPos] = useState({ line: 1, col: 1 });
   const [copied, setCopied] = useState(false);
   const [initialValue] = useState(value);
+  const [pendingProgram, setPendingProgram] = useState<Program | null>(null);
   const hasLoadedFromStorage = useRef(false);
   const lastCursorUpdateRef = useRef(0);
 
@@ -312,9 +254,21 @@ export function CodeEditor({ value, onChange }: CodeEditorProps) {
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const handleReset = () => {
-    onChange(DEFAULT_CODE);
-    localStorage.removeItem("flux16-code");
+  const handleLoadProgram = (program: Program) => {
+    if (isModified) {
+      setPendingProgram(program);
+    } else {
+      onChange(program.source);
+      localStorage.setItem("flux16-code", program.source);
+    }
+  };
+
+  const confirmLoadProgram = () => {
+    if (pendingProgram) {
+      onChange(pendingProgram.source);
+      localStorage.setItem("flux16-code", pendingProgram.source);
+      setPendingProgram(null);
+    }
   };
 
   return (
@@ -363,41 +317,53 @@ export function CodeEditor({ value, onChange }: CodeEditorProps) {
             )}
           </button>
 
-          {/* reset button */}
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
+          {/* program selector */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
               <button
-                className="group rounded-md p-1.5 text-amber-400/60 transition-all duration-300 hover:bg-amber-500/10 hover:text-amber-400 hover:shadow-[0_0_8px_rgba(245,158,11,0.3)] active:scale-90"
-                title="reset to default"
+                className="text-muted-foreground hover:text-primary hover:bg-primary/10 flex items-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-bold transition-all"
+                title="load example program"
               >
-                <RotateCcw
-                  size={16}
-                  strokeWidth={2.5}
-                  className="transition-transform duration-500 group-hover:-rotate-180"
-                />
+                <span>examples</span>
+                <ChevronDown size={14} />
               </button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle className="lowercase">reset to default code?</AlertDialogTitle>
-                <AlertDialogDescription className="lowercase">
-                  this will replace your current code with the default example program. your current
-                  work will be lost. this action cannot be undone.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel className="lowercase">cancel</AlertDialogCancel>
-                <AlertDialogAction
-                  onClick={handleReset}
-                  className="bg-amber-500 lowercase hover:bg-amber-600"
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-64">
+              <DropdownMenuLabel className="lowercase">example programs</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              {programs.map((program) => (
+                <DropdownMenuItem
+                  key={program.id}
+                  onClick={() => handleLoadProgram(program)}
+                  className="flex flex-col items-start gap-0.5"
                 >
-                  reset
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+                  <span className="font-bold">{program.name}</span>
+                  <span className="text-muted-foreground text-xs">{program.description}</span>
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
+
+      {/* confirmation dialog for loading program with unsaved changes */}
+      <AlertDialog open={!!pendingProgram} onOpenChange={() => setPendingProgram(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="lowercase">load example program?</AlertDialogTitle>
+            <AlertDialogDescription className="lowercase">
+              you have unsaved changes. loading "{pendingProgram?.name}" will replace your current
+              code. this action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="lowercase">cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmLoadProgram} className="lowercase">
+              load program
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* editor */}
       <div className="relative min-h-0 flex-1 bg-black/20">

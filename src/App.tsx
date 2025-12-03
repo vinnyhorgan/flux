@@ -22,72 +22,10 @@ import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/componen
 
 import { useEmulator } from "@/hooks/useEmulator";
 
-const DEFAULT_CODE = `
-; ============================================
-; flux-16 echo shell
-; ============================================
-; a simple interactive terminal that echoes
-; back every character you type. demonstrates
-; polling-based uart i/o and basic looping.
-;
-; memory map:
-;   0xff00 - IVT (interrupt vector table)
-;   0xff10 - UART_TX (write characters here)
-;   0xff11 - UART_RX (read characters here)
-;   0xff12 - UART_STAT (bit 1 = data ready)
-; ============================================
-
-.org 0x0000              ; start program at address 0x0000
-
-main:
-    ; --- setup stack pointer ---
-    li SP, 0xfe00        ; initialize stack at top of user memory
-                         ; (grows downward from 0xfe00)
-
-    ; --- setup interrupt handler ---
-    li r1, isr_ignore    ; load address of our interrupt handler
-    li r2, IVT           ; load IVT address (0xff00)
-    sw r1, 0(r2)         ; store handler address in ivt
-                         ; now interrupts will jump to isr_ignore
-
-    ; --- print prompt character '>' (ascii 62) ---
-    li r1, 62            ; load '>' character
-    li r2, UART_TX       ; load uart transmit register address
-    sw r1, 0(r2)         ; write character to terminal
-                         ; this prints our initial prompt
-
-loop:
-    ; --- check if character is available ---
-    li r1, UART_STAT     ; load uart status register address
-    lw r2, 0(r1)         ; read status byte
-    li r4, 2             ; load mask for bit 1 (rx ready flag)
-    and r2, r2, r4       ; check if bit 1 is set
-    beq loop             ; if zero (no data), keep polling
-                         ; this is a busy-wait loop
-
-    ; --- read character from uart ---
-    li r1, UART_RX       ; load uart receive register address
-    lw r3, 0(r1)         ; read character into r3
-                         ; reading consumes the character
-
-    ; --- echo character back to terminal ---
-    li r1, UART_TX       ; load uart transmit register address
-    sw r3, 0(r1)         ; write character to output
-                         ; user sees what they typed
-
-    ; --- loop forever ---
-    jmp loop             ; jump back to check for next character
-                         ; this creates an infinite echo loop
-
-isr_ignore:
-    ; --- dummy interrupt handler ---
-    sys 1                ; return from interrupt (rti)
-                         ; we don't handle interrupts in this demo
-                         ; but we need a handler installed anyway
-`.trim();
+import { getDefaultProgram } from "./programs";
 
 export default function App() {
-  const [sourceCode, setSourceCode] = useState(DEFAULT_CODE);
+  const [sourceCode, setSourceCode] = useState(getDefaultProgram().source);
   const [viewMode, setViewMode] = useState<"WORKBENCH" | "TERMINAL" | "MANUAL">("WORKBENCH");
 
   const {
