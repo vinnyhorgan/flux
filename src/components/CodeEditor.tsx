@@ -252,7 +252,7 @@ export function CodeEditor({ value, onChange }: CodeEditorProps) {
 
   return (
     <div className="flex h-full w-full flex-col">
-      {/* HEADER */}
+      {/* header */}
       <div className="border-primary/10 flex h-10 shrink-0 items-center justify-between border-b bg-black/40 px-4 backdrop-blur-sm">
         <div className="flex items-center gap-3">
           <FileCode size={18} className="text-primary" />
@@ -265,7 +265,7 @@ export function CodeEditor({ value, onChange }: CodeEditorProps) {
         </div>
 
         <div className="flex items-center gap-3">
-          {/* Line Count */}
+          {/* line count */}
           <div className="text-muted-foreground flex items-center gap-1.5 font-mono text-xs">
             <span className="text-primary font-bold">{lineCount}</span>
             <span>lines</span>
@@ -273,7 +273,7 @@ export function CodeEditor({ value, onChange }: CodeEditorProps) {
 
           <div className="bg-primary/20 h-4 w-px" />
 
-          {/* Cursor Position */}
+          {/* cursor position */}
           <div className="text-muted-foreground flex items-center gap-1.5 font-mono text-xs">
             <span className="text-primary font-bold">{cursorPos.line}</span>
             <span>:</span>
@@ -282,7 +282,7 @@ export function CodeEditor({ value, onChange }: CodeEditorProps) {
 
           <div className="bg-primary/20 h-4 w-px" />
 
-          {/* Copy Button */}
+          {/* copy button */}
           <button
             onClick={handleCopy}
             className="group hover:bg-primary/10 text-muted-foreground hover:text-primary rounded-md p-1.5 transition-all duration-300 hover:shadow-[0_0_8px_rgba(74,222,128,0.3)] active:scale-90"
@@ -299,7 +299,7 @@ export function CodeEditor({ value, onChange }: CodeEditorProps) {
             )}
           </button>
 
-          {/* Reset Button */}
+          {/* reset button */}
           <button
             onClick={handleReset}
             className="group rounded-md p-1.5 text-amber-400/60 transition-all duration-300 hover:bg-amber-500/10 hover:text-amber-400 hover:shadow-[0_0_8px_rgba(245,158,11,0.3)] active:scale-90"
@@ -314,7 +314,7 @@ export function CodeEditor({ value, onChange }: CodeEditorProps) {
         </div>
       </div>
 
-      {/* EDITOR */}
+      {/* editor */}
       <div className="relative min-h-0 flex-1 bg-black/20">
         <CodeMirror
           ref={editorRef}

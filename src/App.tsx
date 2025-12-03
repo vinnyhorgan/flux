@@ -126,15 +126,15 @@ export default function App() {
 
   return (
     <div className="h-screen w-screen bg-gradient-to-br from-black via-gray-950 to-green-950/20 p-4 sm:p-6 md:p-8">
-      {/* Option 3: Amber/green mix (warm retro)
+      {/* option 3: amber/green mix (warm retro)
     <div className="h-screen w-screen bg-gradient-to-br from-black via-gray-950 to-amber-950/20 p-4 sm:p-6 md:p-8">
     */}
 
-      {/* Option 4: Red accent (cyberpunk)
+      {/* option 4: red accent (cyberpunk)
     <div className="h-screen w-screen bg-gradient-to-br from-black via-gray-950 to-red-950/20 p-4 sm:p-6 md:p-8">
     */}
 
-      {/* Option 5: Deep green only (pure phosphor)
+      {/* option 5: deep green only (pure phosphor)
     <div className="h-screen w-screen bg-gradient-to-br from-emerald-950 via-black to-green-950 p-4 sm:p-6 md:p-8">
     */}
       <div className="border-primary/20 text-foreground flex h-full w-full overflow-hidden rounded-lg border-2 bg-black font-mono shadow-[0_0_60px_rgba(74,222,128,0.15)]">
@@ -150,7 +150,7 @@ export default function App() {
         />
 
         <div className="flex min-w-0 flex-1 flex-col">
-          {/* TOP TOOLBAR */}
+          {/* top toolbar */}
           <header className="border-primary/10 flex h-14 shrink-0 items-center justify-between border-b bg-black/40 px-6 backdrop-blur-sm">
             <div className="flex items-center gap-4">
               <div className="text-muted-foreground flex items-center gap-2.5 font-mono text-sm font-bold tracking-wide">
@@ -239,12 +239,12 @@ export default function App() {
             </div>
           </header>
 
-          {/* MAIN CONTENT */}
+          {/* main content */}
           <div className="relative min-h-0 flex-1">
             {viewMode === "WORKBENCH" && (
               <div className="animate-in fade-in h-full duration-300">
                 <ResizablePanelGroup direction="horizontal" className="h-full">
-                  {/* LEFT: EDITOR */}
+                  {/* left: editor */}
                   <ResizablePanel defaultSize={50} minSize={30}>
                     <div className="flex h-full flex-col">
                       <CodeEditor value={sourceCode} onChange={setSourceCode} />
@@ -253,10 +253,10 @@ export default function App() {
 
                   <ResizableHandle className="bg-primary/10 hover:bg-primary active:bg-primary data-[resize-handle-active]:bg-primary w-1 transition-all duration-200" />
 
-                  {/* RIGHT COLUMN */}
+                  {/* right column */}
                   <ResizablePanel defaultSize={50} minSize={40}>
                     <ResizablePanelGroup direction="vertical">
-                      {/* TOP RIGHT: TERMINAL */}
+                      {/* top right: terminal */}
                       <ResizablePanel defaultSize={40} minSize={25}>
                         <div className="flex h-full flex-col">
                           <Terminal output={output} isRunning={isRunning} />
@@ -265,7 +265,7 @@ export default function App() {
 
                       <ResizableHandle className="bg-primary/10 hover:bg-primary active:bg-primary data-[resize-handle-active]:bg-primary h-1 transition-all duration-200" />
 
-                      {/* BOTTOM RIGHT: DEBUGGER */}
+                      {/* bottom right: debugger */}
                       <ResizablePanel defaultSize={60} minSize={25}>
                         <Debugger cpu={cpu} state={state} />
                       </ResizablePanel>

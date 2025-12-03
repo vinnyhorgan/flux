@@ -17,7 +17,7 @@ export function Sidebar({ activeTab, onTabChange }: SidebarProps) {
   return (
     <>
       <aside className="border-primary/10 z-20 flex w-16 flex-col items-center gap-4 border-r bg-black/40 py-4 backdrop-blur-sm">
-        {/* Logo */}
+        {/* logo */}
         <div className="text-primary flex h-10 w-full items-center justify-center font-mono text-xl font-bold tracking-tighter drop-shadow-[0_0_8px_rgba(74,222,128,0.5)] select-none">
           f-16
         </div>

@@ -9,7 +9,7 @@
   --font-mono: "JetBrains Mono", monospace;
   --font-vt: "VT323", monospace;
 
-  /* FIXED: Restored the "Tech Sharp" radius (4px) */
+  /* restored the "tech sharp" radius (4px) */
   --radius: 0.25rem;
   --radius-sm: calc(var(--radius) - 2px);
   --radius-md: calc(var(--radius) - 1px);
@@ -38,7 +38,7 @@
 }
 
 :root {
-  /* FLUX-16 PALETTE */
+  /* flux-16 palette */
   --background: oklch(0.05 0 0);
   --foreground: oklch(0.87 0.29 142);
   --card: oklch(0.1 0 0);
@@ -69,25 +69,25 @@
   }
 }
 
-/* YOUR CRT EFFECTS */
+/* your crt effects */
 @layer components {
   .crt-screen {
-    /* Apply 3D perspective for depth */
+    /* apply 3d perspective for depth */
     transform-style: preserve-3d;
-    /* Barrel distortion using CSS clip-path approximation */
+    /* barrel distortion using css clip-path approximation */
     clip-path: inset(0 round 4px);
   }
 
   .crt-screen > * {
-    /* Apply actual barrel distortion to all child layers */
+    /* apply actual barrel distortion to all child layers */
     transform: perspective(400px) rotateY(0deg) scaleY(0.98) translateZ(-20px);
     transform-style: preserve-3d;
     backface-visibility: hidden;
-    /* Optimize rendering */
+    /* optimize rendering */
     will-change: transform;
   }
 
-  /* CRT WARM-UP ANIMATION - smooth fade from center, no flash */
+  /* crt warm-up animation - smooth fade from center, no flash */
   .crt-warmup {
     animation: warmup 1s ease-out forwards;
     will-change: opacity, filter;
@@ -112,7 +112,7 @@
     }
   }
 
-  /* SUBTLE SCREEN WOBBLE - REMOVED (too distracting) */
+  /* subtle screen wobble - removed (too distracting) */
   /* 
   .crt-wobble {
     animation: wobble 0.15s ease-in-out infinite alternate;
@@ -128,7 +128,7 @@
   }
   */
 
-  /* STATIC NOISE EFFECT */
+  /* static noise effect */
   .crt-static {
     @apply pointer-events-none absolute inset-0 z-[25];
     background-image:
@@ -175,7 +175,7 @@
     inset: -2px;
     z-index: 30;
     pointer-events: none;
-    /* Enhanced barrel distortion effect on edges */
+    /* enhanced barrel distortion effect on edges */
     background: radial-gradient(
       ellipse 100% 100% at center,
       transparent 0%,
@@ -184,18 +184,18 @@
       rgba(0, 0, 0, 0.3) 90%,
       rgba(0, 0, 0, 0.5) 100%
     );
-    /* CRT glass reflection with curvature */
+    /* crt glass reflection with curvature */
     box-shadow:
       inset 0 0 80px rgba(74, 222, 128, 0.04),
       inset 0 0 40px rgba(74, 222, 128, 0.03),
       inset 20px 0 40px rgba(74, 222, 128, 0.01),
       inset -20px 0 40px rgba(74, 222, 128, 0.01);
     border-radius: 4px;
-    /* Simulate curved glass */
+    /* simulate curved glass */
     transform: translateZ(10px) scale(1.02);
   }
 
-  /* Add curved shadow overlay to emphasize bulge */
+  /* add curved shadow overlay to emphasize bulge */
   .crt-screen::after {
     content: "";
     position: absolute;
@@ -215,13 +215,13 @@
 
   .crt-bulge {
     @apply pointer-events-none absolute inset-0 z-[8];
-    /* More aggressive screen bulge */
+    /* more aggressive screen bulge */
     background: radial-gradient(
       ellipse 110% 110% at center,
       rgba(74, 222, 128, 0.02) 0%,
       transparent 100%
     );
-    /* Simulate center bulge */
+    /* simulate center bulge */
     transform: scale(1.02, 1.02) translateZ(5px);
     filter: blur(1px);
   }
@@ -271,9 +271,9 @@
       0 0 5px rgba(74, 222, 128, 0.6),
       0 0 10px rgba(74, 222, 128, 0.4),
       0 0 20px rgba(74, 222, 128, 0.2);
-    /* Add slight blur to simulate phosphor bloom */
+    /* add slight blur to simulate phosphor bloom */
     filter: blur(0.3px);
-    /* Phosphor persistence - slight trailing effect */
+    /* phosphor persistence - slight trailing effect */
     animation: phosphor-glow 0.05s ease-in-out;
   }
 
@@ -299,9 +299,9 @@
   }
 }
 
-/* CUSTOM SCROLLBARS */
+/* custom scrollbars */
 @layer components {
-  /* Code Editor Scrollbars */
+  /* code editor scrollbars */
   .cm-scroller::-webkit-scrollbar {
     width: 10px;
     height: 10px;
@@ -319,7 +319,7 @@
     background: rgba(0, 0, 0, 0.3);
   }
 
-  /* Register View Scrollbars */
+  /* register view scrollbars */
   .no-scrollbar::-webkit-scrollbar {
     width: 8px;
     background: rgba(0, 0, 0, 0.3);
@@ -333,7 +333,7 @@
     background: rgba(74, 222, 128, 0.5);
   }
 
-  /* Memory Viewer Custom Scrollbar - Less Rounded */
+  /* memory viewer custom scrollbar - less rounded */
   .custom-scrollbar::-webkit-scrollbar {
     width: 12px;
     background: rgba(0, 0, 0, 0.3);
@@ -351,7 +351,7 @@
     background: rgba(0, 0, 0, 0.3);
   }
 
-  /* Manual Scrollbar */
+  /* manual scrollbar */
   .manual-scrollbar::-webkit-scrollbar {
     width: 12px;
     background: rgba(0, 0, 0, 0.3);

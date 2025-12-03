@@ -20,7 +20,7 @@ const formatHex = (n: number): string => "0x" + n.toString(16).toUpperCase().pad
 export function Registers({ state }: RegistersProps) {
   return (
     <div className="no-scrollbar h-full overflow-y-auto p-2 font-mono text-xs">
-      {/* Header */}
+      {/* header */}
       <div className="border-primary/10 mb-2 border-b pb-1.5">
         <span className="text-muted-foreground text-xs font-bold tracking-wide lowercase">
           registers

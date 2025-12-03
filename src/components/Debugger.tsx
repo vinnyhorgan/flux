@@ -26,10 +26,10 @@ const formatHex = (n: number): string => "0x" + n.toString(16).toUpperCase().pad
 export function Debugger({ cpu, state }: DebuggerProps) {
   return (
     <div className="border-primary/10 flex h-full flex-col border-l bg-black/20 font-mono">
-      {/* HEADER */}
+      {/* header */}
       <div className="border-primary/10 flex shrink-0 items-center justify-between border-b bg-black/40 px-4 py-3 backdrop-blur-sm">
         <div className="flex items-center gap-4">
-          {/* PC */}
+          {/* pc */}
           <div className="flex items-center gap-3">
             <Cpu size={18} className="text-primary shrink-0" />
             <div className="flex items-center gap-2">
@@ -42,7 +42,7 @@ export function Debugger({ cpu, state }: DebuggerProps) {
             </div>
           </div>
 
-          {/* SP */}
+          {/* sp */}
           <div className="border-primary/10 flex items-center gap-2 border-l pl-4">
             <span className="text-muted-foreground text-xs font-bold tracking-wide lowercase">
               sp
@@ -52,9 +52,9 @@ export function Debugger({ cpu, state }: DebuggerProps) {
             </span>
           </div>
 
-          {/* STATUS INDICATORS */}
+          {/* status indicators */}
           <div className="border-primary/10 flex items-center gap-2 border-l pl-4">
-            {/* Interrupt Status */}
+            {/* interrupt status */}
             <div
               className={`flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-bold lowercase transition-all duration-300 ${
                 state.intEnabled
@@ -72,7 +72,7 @@ export function Debugger({ cpu, state }: DebuggerProps) {
           </div>
         </div>
 
-        {/* FLAGS */}
+        {/* flags */}
         <div className="flex items-center gap-2">
           <Zap size={14} className="text-muted-foreground shrink-0" />
           <div className="border-primary/10 flex items-center gap-1 rounded border bg-black/40 p-1">
@@ -92,14 +92,14 @@ export function Debugger({ cpu, state }: DebuggerProps) {
         </div>
       </div>
 
-      {/* CONTENT AREA */}
+      {/* content area */}
       <div className="flex min-h-0 flex-1">
-        {/* REGISTERS - Fixed Sidebar */}
+        {/* registers - fixed sidebar */}
         <div className="border-primary/10 w-36 shrink-0 border-r bg-black/30">
           <Registers state={state} />
         </div>
 
-        {/* MEMORY - Main Area */}
+        {/* memory - main area */}
         <div className="min-w-0 flex-1">
           <MemoryViewer cpu={cpu} pc={state.pc} sp={state.regs[14]} />
         </div>

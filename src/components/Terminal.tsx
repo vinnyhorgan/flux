@@ -74,7 +74,7 @@ export function Terminal({ output, isRunning = false }: TerminalProps) {
     <div
       className={`flex h-full w-full flex-col font-mono ${isFullscreen ? "fixed inset-0 z-50" : ""}`}
     >
-      {/* HEADER */}
+      {/* header */}
       <div className="border-primary/10 flex h-10 shrink-0 items-center justify-between border-b bg-black/40 px-4 backdrop-blur-sm">
         <div className="flex items-center gap-2.5">
           <SquareTerminal size={18} className="text-primary" />
@@ -84,7 +84,7 @@ export function Terminal({ output, isRunning = false }: TerminalProps) {
         </div>
 
         <div className="flex items-center gap-3">
-          {/* Clear Button */}
+          {/* clear button */}
           <button
             onClick={handleClear}
             className="group rounded-md p-1.5 text-red-400/60 transition-all duration-300 hover:bg-red-500/10 hover:text-red-400 hover:shadow-[0_0_8px_rgba(239,68,68,0.3)] active:scale-90"
@@ -97,7 +97,7 @@ export function Terminal({ output, isRunning = false }: TerminalProps) {
             />
           </button>
 
-          {/* Fullscreen Button */}
+          {/* fullscreen button */}
           <button
             onClick={toggleFullscreen}
             className="group hover:bg-primary/10 text-muted-foreground hover:text-primary rounded-md p-1.5 transition-all duration-300 hover:shadow-[0_0_8px_rgba(74,222,128,0.3)] active:scale-90"
@@ -112,7 +112,7 @@ export function Terminal({ output, isRunning = false }: TerminalProps) {
 
           <div className="bg-primary/20 h-4 w-px" />
 
-          {/* Status Indicator */}
+          {/* status indicator */}
           <div className="flex items-center gap-2.5">
             <div
               className={`h-2.5 w-2.5 rounded-full transition-all duration-300 ${isRunning ? "bg-primary animate-pulse shadow-[0_0_8px_rgba(74,222,128,0.8)]" : "bg-muted-foreground/30"}`}
@@ -126,31 +126,31 @@ export function Terminal({ output, isRunning = false }: TerminalProps) {
         </div>
       </div>
 
-      {/* SCREEN CONTAINER */}
+      {/* screen container */}
       <div className="relative min-h-0 flex-1 overflow-hidden bg-black">
-        {/* CRT SCREEN WRAPPER - Apply curvature here */}
+        {/* crt screen wrapper - apply curvature here */}
         <div
           className={`crt-screen absolute inset-0 ${isRunning && !isWarmedUp ? "crt-warmup" : ""}`}
         >
-          {/* 1. CRT GLOW OVERLAY */}
+          {/* 1. crt glow overlay */}
           <div className="crt-glow" />
 
-          {/* 2. ENHANCED SCANLINES */}
+          {/* 2. enhanced scanlines */}
           <div className="crt-scanlines" />
 
-          {/* 3. SUBTLE VIGNETTE */}
+          {/* 3. subtle vignette */}
           <div className="crt-vignette" />
 
-          {/* 4. ENHANCED FLICKER */}
+          {/* 4. enhanced flicker */}
           <div className="crt-flicker" />
 
-          {/* 5. SCREEN BULGE */}
+          {/* 5. screen bulge */}
           <div className="crt-bulge" />
 
-          {/* 6. STATIC NOISE (on startup) */}
+          {/* 6. static noise (on startup) */}
           {isRunning && !isWarmedUp && <div className="crt-static" />}
 
-          {/* 7. TEXT LAYER */}
+          {/* 7. text layer */}
           <div
             className={`text-primary scrollbar-hide relative z-10 h-full w-full overflow-y-auto p-4 leading-none transition-opacity duration-500 ${(isRunning && isWarmedUp) || !isRunning ? "opacity-100" : "opacity-0"}`}
           >
@@ -164,7 +164,7 @@ export function Terminal({ output, isRunning = false }: TerminalProps) {
             >
               {text}
 
-              {/* Blinking Cursor - show when running */}
+              {/* blinking cursor - show when running */}
               {isRunning && (
                 <span
                   className="bg-primary ml-1 inline-block h-[1em] w-[0.6em] animate-pulse align-text-bottom"

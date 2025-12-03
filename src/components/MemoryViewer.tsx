@@ -93,7 +93,7 @@ export function MemoryViewer({ cpu, pc, sp }: MemoryViewerProps) {
 
   return (
     <div className="group relative flex h-full flex-col bg-black/20 font-mono text-sm">
-      {/* TOOLBAR */}
+      {/* toolbar */}
       <div className="border-primary/10 flex shrink-0 items-center justify-between border-b bg-black/40 px-3 py-2.5 backdrop-blur-sm">
         <div className="flex gap-2">
           <button
@@ -118,7 +118,7 @@ export function MemoryViewer({ cpu, pc, sp }: MemoryViewerProps) {
           </button>
         </div>
 
-        {/* SEARCH BAR */}
+        {/* search bar */}
         <div className="group/search relative flex items-center">
           <Search
             size={14}
@@ -135,7 +135,7 @@ export function MemoryViewer({ cpu, pc, sp }: MemoryViewerProps) {
         </div>
       </div>
 
-      {/* VIRTUAL SCROLL CONTAINER */}
+      {/* virtual scroll container */}
       <div
         ref={containerRef}
         className="custom-scrollbar flex-1 overflow-y-auto"
@@ -154,12 +154,12 @@ export function MemoryViewer({ cpu, pc, sp }: MemoryViewerProps) {
                 key={row.addr}
                 className="hover:bg-primary/5 group flex h-[28px] items-center gap-4 rounded px-2 transition-colors"
               >
-                {/* Address */}
+                {/* address */}
                 <span className="text-muted-foreground/40 group-hover:text-muted-foreground/60 w-14 shrink-0 text-xs font-bold transition-colors select-none">
                   {formatHex(row.addr)}
                 </span>
 
-                {/* Data Bytes */}
+                {/* data bytes */}
                 <div className="flex flex-1 gap-2.5">
                   {row.cols.map((col) => {
                     let bgClass = "bg-black/40";

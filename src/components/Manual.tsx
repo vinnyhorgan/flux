@@ -15,7 +15,7 @@ export function Manual() {
 
   return (
     <div className="flex h-full flex-col bg-[#050505]">
-      {/* Header - C64 style */}
+      {/* header - c64 style */}
       <div className="border-primary/30 bg-primary/5 border-b px-6 py-4">
         <div className="flex items-center gap-4">
           <div className="text-primary font-mono text-2xl font-bold tracking-tight">
@@ -27,7 +27,7 @@ export function Manual() {
         </div>
       </div>
 
-      {/* Manual Content */}
+      {/* manual content */}
       <div className="manual-scrollbar flex-1 overflow-y-auto">
         <div className="mx-auto max-w-4xl px-8 py-8">
           <article className="manual-content prose prose-invert prose-sm max-w-none">
@@ -37,7 +37,7 @@ export function Manual() {
       </div>
 
       <style>{`
-        /* C64-inspired manual styling */
+        /* c64-inspired manual styling */
         .manual-content {
           font-family: 'JetBrains Mono', monospace;
           color: #4ade80;
@@ -202,7 +202,7 @@ export function Manual() {
           color: #93c5fd;
         }
 
-        /* Scrollbar styling */
+        /* scrollbar styling */
         .manual-content::-webkit-scrollbar {
           width: 12px;
         }
