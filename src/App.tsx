@@ -96,6 +96,7 @@ export default function App() {
     output,
     isRunning,
     error,
+    breakpoints,
     run,
     pause,
     step,
@@ -103,6 +104,8 @@ export default function App() {
     compileAndLoad,
     inputKey,
     clearOutput,
+    toggleBreakpoint,
+    clearBreakpoints,
   } = useEmulator();
 
   // compile initial code only once on mount
@@ -277,7 +280,13 @@ export default function App() {
 
                     {/* bottom right: debugger */}
                     <ResizablePanel defaultSize={60} minSize={25}>
-                      <Debugger cpu={cpu} state={state} />
+                      <Debugger
+                        cpu={cpu}
+                        state={state}
+                        breakpoints={breakpoints}
+                        onToggleBreakpoint={toggleBreakpoint}
+                        onClearBreakpoints={clearBreakpoints}
+                      />
                     </ResizablePanel>
                   </ResizablePanelGroup>
                 </ResizablePanel>

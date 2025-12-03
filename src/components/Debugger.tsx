@@ -1,6 +1,7 @@
-import { Cpu, Shield, Zap } from "lucide-react";
+import { CircleDot, Cpu, Shield, Zap } from "lucide-react";
 
 import { CPU, type CPUState } from "../core/cpu";
+import { disassemble } from "../core/disassembler";
 import { MemoryViewer } from "./MemoryViewer";
 import { Registers } from "./Registers";
 
@@ -12,6 +13,12 @@ interface DebuggerProps {
   cpu: CPU;
   /** current cpu state snapshot */
   state: CPUState;
+  /** set of breakpoint addresses */
+  breakpoints: Set<number>;
+  /** callback to toggle breakpoint at address */
+  onToggleBreakpoint: (addr: number) => void;
+  /** callback to clear all breakpoints */
+  onClearBreakpoints: () => void;
 }
 
 /**
@@ -23,7 +30,16 @@ const formatHex = (n: number): string => "0x" + n.toString(16).toUpperCase().pad
  * debugger component - displays cpu state and memory
  * shows program counter, flags, registers, and memory viewer
  */
-export function Debugger({ cpu, state }: DebuggerProps) {
+export function Debugger({
+  cpu,
+  state,
+  breakpoints,
+  onToggleBreakpoint,
+  onClearBreakpoints,
+}: DebuggerProps) {
+  const currentInstruction = cpu.memory[state.pc] ?? 0;
+  const disasm = disassemble(currentInstruction);
+
   return (
     <div className="border-primary/10 flex h-full flex-col border-l bg-black/20 font-mono">
       {/* header */}
@@ -42,6 +58,13 @@ export function Debugger({ cpu, state }: DebuggerProps) {
             </div>
           </div>
 
+          {/* current instruction */}
+          <div className="border-primary/10 flex items-center gap-2 border-l pl-4">
+            <span className="bg-primary/10 text-primary rounded px-2 py-1 text-xs font-bold">
+              {disasm}
+            </span>
+          </div>
+
           {/* sp */}
           <div className="border-primary/10 flex items-center gap-2 border-l pl-4">
             <span className="text-muted-foreground text-xs font-bold tracking-wide lowercase">
@@ -51,6 +74,19 @@ export function Debugger({ cpu, state }: DebuggerProps) {
               {formatHex(state.regs[14])}
             </span>
           </div>
+
+          {/* breakpoints indicator */}
+          {breakpoints.size > 0 && (
+            <div className="border-primary/10 flex items-center gap-2 border-l pl-4">
+              <button
+                onClick={onClearBreakpoints}
+                className="flex items-center gap-1.5 rounded bg-red-500/20 px-2.5 py-1 text-xs font-bold text-red-400 transition-all hover:bg-red-500/30"
+              >
+                <CircleDot size={12} />
+                <span>{breakpoints.size} bp</span>
+              </button>
+            </div>
+          )}
 
           {/* status indicators */}
           <div className="border-primary/10 flex items-center gap-2 border-l pl-4">
@@ -67,7 +103,7 @@ export function Debugger({ cpu, state }: DebuggerProps) {
                 strokeWidth={2.5}
                 className={state.intEnabled ? "" : "opacity-50"}
               />
-              <span>interrupts {state.intEnabled ? "on" : "off"}</span>
+              <span>int {state.intEnabled ? "on" : "off"}</span>
             </div>
           </div>
         </div>
@@ -81,7 +117,7 @@ export function Debugger({ cpu, state }: DebuggerProps) {
                 key={flag}
                 className={`flex h-6 w-6 items-center justify-center rounded text-xs font-bold transition-all duration-300 ${
                   state.flags[flag.toLowerCase() as keyof typeof state.flags]
-                    ? "bg-primary text-black shadow-[0_0_8px_var(--primary)]"
+                    ? "bg-primary text-black"
                     : "text-muted-foreground/30 bg-black/40"
                 } `}
               >
@@ -101,7 +137,13 @@ export function Debugger({ cpu, state }: DebuggerProps) {
 
         {/* memory - main area */}
         <div className="min-w-0 flex-1">
-          <MemoryViewer cpu={cpu} pc={state.pc} sp={state.regs[14]} />
+          <MemoryViewer
+            cpu={cpu}
+            pc={state.pc}
+            sp={state.regs[14]}
+            breakpoints={breakpoints}
+            onToggleBreakpoint={onToggleBreakpoint}
+          />
         </div>
       </div>
     </div>

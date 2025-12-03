@@ -20,6 +20,7 @@ const INSTRUCTIONS_PER_FRAME = 5000;
  * - output buffer management
  * - error handling
  * - keyboard input integration
+ * - breakpoint support
  *
  * @returns emulator control interface and current state
  */
@@ -32,6 +33,7 @@ export const useEmulator = () => {
   const [output, setOutput] = useState<number[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isRunning, setIsRunning] = useState(false);
+  const [breakpoints, setBreakpoints] = useState<Set<number>>(new Set());
   const lastOutputLengthRef = useRef(0);
   const lastStateUpdateRef = useRef(0);
 
@@ -71,12 +73,21 @@ export const useEmulator = () => {
     const tick = () => {
       if (cpu.halted) {
         setIsRunning(false);
+        setState(cpu.getState());
         return;
       }
 
       try {
         for (let i = 0; i < INSTRUCTIONS_PER_FRAME; i++) {
           if (cpu.halted) break;
+
+          // check breakpoint before executing
+          if (breakpoints.has(cpu.pc)) {
+            setIsRunning(false);
+            setState(cpu.getState());
+            return;
+          }
+
           cpu.step();
         }
         syncState();
@@ -85,6 +96,7 @@ export const useEmulator = () => {
           frameId = requestAnimationFrame(tick);
         } else {
           setIsRunning(false);
+          setState(cpu.getState());
         }
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
@@ -98,7 +110,7 @@ export const useEmulator = () => {
     return () => {
       if (frameId) cancelAnimationFrame(frameId);
     };
-  }, [isRunning, cpu, syncState]);
+  }, [isRunning, cpu, syncState, breakpoints]);
 
   const run = useCallback(() => {
     if (!cpu.halted) {
@@ -198,6 +210,28 @@ export const useEmulator = () => {
     lastOutputLengthRef.current = 0;
   }, []);
 
+  /**
+   * toggles a breakpoint at the specified address
+   */
+  const toggleBreakpoint = useCallback((addr: number) => {
+    setBreakpoints((prev) => {
+      const next = new Set(prev);
+      if (next.has(addr)) {
+        next.delete(addr);
+      } else {
+        next.add(addr);
+      }
+      return next;
+    });
+  }, []);
+
+  /**
+   * clears all breakpoints
+   */
+  const clearBreakpoints = useCallback(() => {
+    setBreakpoints(new Set());
+  }, []);
+
   useEffect(() => {
     return () => {
       setIsRunning(false);
@@ -210,6 +244,7 @@ export const useEmulator = () => {
     output,
     error,
     isRunning,
+    breakpoints,
     run,
     pause,
     step,
@@ -217,5 +252,7 @@ export const useEmulator = () => {
     compileAndLoad,
     inputKey,
     clearOutput,
+    toggleBreakpoint,
+    clearBreakpoints,
   };
 };

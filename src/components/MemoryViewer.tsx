@@ -1,13 +1,24 @@
 import { useEffect, useRef, useState } from "react";
 
-import { Anchor, Crosshair, Search } from "lucide-react";
+import { Anchor, CircleDot, Copy, Crosshair, Search, Trash2 } from "lucide-react";
+
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuSeparator,
+  ContextMenuTrigger,
+} from "@/components/ui/context-menu";
 
 import { CPU } from "../core/cpu";
+import { disassemble } from "../core/disassembler";
 
 interface MemoryViewerProps {
   cpu: CPU;
   pc: number;
   sp: number;
+  breakpoints: Set<number>;
+  onToggleBreakpoint: (addr: number) => void;
 }
 
 const ROW_HEIGHT = 32;
@@ -17,7 +28,7 @@ const TOTAL_ROWS = TOTAL_MEMORY / BYTES_PER_ROW;
 
 const formatHex = (n: number) => n.toString(16).toUpperCase().padStart(4, "0");
 
-export function MemoryViewer({ cpu, pc, sp }: MemoryViewerProps) {
+export function MemoryViewer({ cpu, pc, sp, breakpoints, onToggleBreakpoint }: MemoryViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [scrollTop, setScrollTop] = useState(0);
   const [followMode, setFollowMode] = useState<"NONE" | "PC" | "SP">("PC");
@@ -163,6 +174,7 @@ export function MemoryViewer({ cpu, pc, sp }: MemoryViewerProps) {
                 {/* data bytes - grid layout */}
                 <div className="grid flex-1 grid-cols-8 gap-1.5">
                   {row.cols.map((col) => {
+                    const hasBreakpoint = breakpoints.has(col.addr);
                     let bgClass = "bg-black/40";
                     let textClass = "text-muted-foreground/50";
 
@@ -172,25 +184,86 @@ export function MemoryViewer({ cpu, pc, sp }: MemoryViewerProps) {
                       textClass = "text-primary";
                     }
 
-                    // pc highlight (green)
+                    // breakpoint highlight (red ring)
+                    if (hasBreakpoint) {
+                      bgClass = "bg-red-500/20 ring-2 ring-red-500";
+                      textClass = "text-red-400";
+                    }
+
+                    // pc highlight (green) - takes priority
                     if (col.addr === pc) {
-                      bgClass = "bg-primary";
+                      bgClass = hasBreakpoint ? "bg-primary ring-2 ring-red-500" : "bg-primary";
                       textClass = "text-black font-extrabold";
                     }
                     // sp highlight (amber)
                     else if (col.addr === sp) {
-                      bgClass = "bg-amber-500";
+                      bgClass = hasBreakpoint ? "bg-amber-500 ring-2 ring-red-500" : "bg-amber-500";
                       textClass = "text-black font-extrabold";
                     }
 
+                    const instruction = cpu.memory[col.addr] ?? 0;
+                    const disasm = disassemble(instruction);
+
                     return (
-                      <span
-                        key={col.addr}
-                        className={`flex h-6 items-center justify-center rounded font-mono text-xs font-bold transition-all duration-200 ${bgClass} ${textClass} hover:bg-primary/20`}
-                        title={`0x${col.addr.toString(16).toUpperCase().padStart(4, "0")}`}
-                      >
-                        {formatHex(col.val)}
-                      </span>
+                      <ContextMenu key={col.addr}>
+                        <ContextMenuTrigger asChild>
+                          <span
+                            className={`flex h-6 cursor-context-menu items-center justify-center rounded font-mono text-xs font-bold transition-all duration-200 ${bgClass} ${textClass} hover:brightness-110`}
+                            title={`0x${col.addr.toString(16).toUpperCase().padStart(4, "0")}: ${disasm}`}
+                          >
+                            {formatHex(col.val)}
+                          </span>
+                        </ContextMenuTrigger>
+                        <ContextMenuContent className="w-56">
+                          <div className="px-2 py-1.5 text-xs">
+                            <div className="text-muted-foreground">
+                              address:{" "}
+                              <span className="text-primary font-bold">
+                                0x{formatHex(col.addr)}
+                              </span>
+                            </div>
+                            <div className="text-muted-foreground">
+                              value:{" "}
+                              <span className="text-primary font-bold">0x{formatHex(col.val)}</span>
+                            </div>
+                            <div className="text-muted-foreground mt-1">
+                              <span className="font-bold text-amber-400">{disasm}</span>
+                            </div>
+                          </div>
+                          <ContextMenuSeparator />
+                          <ContextMenuItem
+                            onClick={() => onToggleBreakpoint(col.addr)}
+                            className="gap-2"
+                          >
+                            <CircleDot size={14} className={hasBreakpoint ? "text-red-400" : ""} />
+                            {hasBreakpoint ? "remove breakpoint" : "set breakpoint"}
+                          </ContextMenuItem>
+                          <ContextMenuItem
+                            onClick={() =>
+                              navigator.clipboard.writeText(`0x${formatHex(col.addr)}`)
+                            }
+                            className="gap-2"
+                          >
+                            <Copy size={14} />
+                            copy address
+                          </ContextMenuItem>
+                          <ContextMenuItem
+                            onClick={() => navigator.clipboard.writeText(`0x${formatHex(col.val)}`)}
+                            className="gap-2"
+                          >
+                            <Copy size={14} />
+                            copy value
+                          </ContextMenuItem>
+                          <ContextMenuSeparator />
+                          <ContextMenuItem
+                            onClick={() => navigator.clipboard.writeText(disasm)}
+                            className="gap-2"
+                          >
+                            <Trash2 size={14} />
+                            copy disassembly
+                          </ContextMenuItem>
+                        </ContextMenuContent>
+                      </ContextMenu>
                     );
                   })}
                 </div>
