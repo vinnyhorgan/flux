@@ -66,7 +66,7 @@ export function Sidebar({ activeTab, onTabChange }: SidebarProps) {
   );
 }
 
-// Internal Helper for the buttons
+// internal helper for the buttons
 interface NavButtonProps {
   icon: React.ReactNode;
   label: string;

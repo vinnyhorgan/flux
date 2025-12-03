@@ -10,7 +10,7 @@ interface MemoryViewerProps {
   sp: number;
 }
 
-const ROW_HEIGHT = 28; // Increased from 24 for chunkier feel
+const ROW_HEIGHT = 28; // increased from 24 for chunkier feel
 const BYTES_PER_ROW = 8;
 const TOTAL_MEMORY = 65536;
 const TOTAL_ROWS = TOTAL_MEMORY / BYTES_PER_ROW;
@@ -40,25 +40,25 @@ export function MemoryViewer({ cpu, pc, sp }: MemoryViewerProps) {
     }
   }, [pc, sp, followMode]);
 
-  // Jump to Address Logic
+  // jump to address logic
   const handleJump = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter") {
-      // Parse input as hex
+      // parse input as hex
       const addr = parseInt(searchAddr, 16);
       if (!isNaN(addr) && addr >= 0 && addr < TOTAL_MEMORY) {
         setFollowMode("NONE");
 
-        // Calculate scroll position
+        // calculate scroll position
         const rowIndex = Math.floor(addr / BYTES_PER_ROW);
         if (containerRef.current) {
           containerRef.current.scrollTop = rowIndex * ROW_HEIGHT;
         }
-        setSearchAddr(""); // Clear input on success
+        setSearchAddr(""); // clear input on success
       }
     }
   };
 
-  // Virtualization Math - use state for view height to avoid ref access during render
+  // virtualization math - use state for view height to avoid ref access during render
   const [viewHeight, setViewHeight] = useState(500);
 
   useEffect(() => {
@@ -166,20 +166,20 @@ export function MemoryViewer({ cpu, pc, sp }: MemoryViewerProps) {
                     let textClass = "text-muted-foreground/50";
                     let borderClass = "border-2 border-primary/10";
 
-                    // Highlight non-zero values
+                    // highlight non-zero values
                     if (col.val !== 0) {
                       bgClass = "bg-primary/10";
                       textClass = "text-primary";
                       borderClass = "border-2 border-primary/30";
                     }
 
-                    // PC highlight (green)
+                    // pc highlight (green)
                     if (col.addr === pc) {
                       bgClass = "bg-primary shadow-[0_0_16px_rgba(74,222,128,0.6)]";
                       textClass = "text-black font-extrabold";
                       borderClass = "border-2 border-primary";
                     }
-                    // SP highlight (amber)
+                    // sp highlight (amber)
                     else if (col.addr === sp) {
                       bgClass = "bg-amber-500 shadow-[0_0_16px_rgba(245,158,11,0.6)]";
                       textClass = "text-black font-extrabold";
