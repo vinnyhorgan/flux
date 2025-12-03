@@ -335,7 +335,7 @@ export function CodeEditor({ value, onChange }: CodeEditorProps) {
                 <DropdownMenuItem
                   key={program.id}
                   onClick={() => handleLoadProgram(program)}
-                  className="flex flex-col items-start gap-0.5"
+                  className="focus:bg-primary/20 focus:text-foreground flex cursor-pointer flex-col items-start gap-0.5"
                 >
                   <span className="font-bold">{program.name}</span>
                   <span className="text-muted-foreground text-xs">{program.description}</span>

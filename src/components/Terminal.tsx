@@ -50,7 +50,7 @@ export function Terminal({ output, isRunning = false, onClear }: TerminalProps) 
   useEffect(() => {
     if (isRunning || output.length > 0) {
       if (!isWarmedUp) {
-        const timer = setTimeout(() => setIsWarmedUp(true), 500);
+        const timer = setTimeout(() => setIsWarmedUp(true), 150);
         return () => clearTimeout(timer);
       }
     }
