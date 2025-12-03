@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 
 import { ArrowDownToLine, CircleDot, ClipboardCopy, Code, MapPin, Search } from "lucide-react";
 
@@ -172,27 +172,25 @@ export function MemoryViewer({ cpu, pc, sp, breakpoints, onToggleBreakpoint }: M
     return () => window.removeEventListener("resize", updateHeight);
   }, []);
 
-  // memoized row data computation
-  const { rows, offsetY } = useMemo(() => {
-    const startIndex = Math.floor(scrollTop / ROW_HEIGHT);
-    const visibleRowCount = Math.ceil(viewHeight / ROW_HEIGHT) + 2;
+  // compute visible rows - no memoization since memory changes frequently
+  const startIndex = Math.floor(scrollTop / ROW_HEIGHT);
+  const visibleRowCount = Math.ceil(viewHeight / ROW_HEIGHT) + 2;
 
-    const safeStart = Math.max(0, Math.min(startIndex, TOTAL_ROWS - visibleRowCount));
-    const safeEnd = Math.min(TOTAL_ROWS, safeStart + visibleRowCount);
+  const safeStart = Math.max(0, Math.min(startIndex, TOTAL_ROWS - visibleRowCount));
+  const safeEnd = Math.min(TOTAL_ROWS, safeStart + visibleRowCount);
 
-    const rows = [];
-    for (let i = safeStart; i < safeEnd; i++) {
-      const rowAddr = i * BYTES_PER_ROW;
-      const cols = [];
-      for (let c = 0; c < BYTES_PER_ROW; c++) {
-        const addr = rowAddr + c;
-        cols.push({ addr, val: cpu.peek(addr) });
-      }
-      rows.push({ addr: rowAddr, cols });
+  const rows = [];
+  for (let i = safeStart; i < safeEnd; i++) {
+    const rowAddr = i * BYTES_PER_ROW;
+    const cols = [];
+    for (let c = 0; c < BYTES_PER_ROW; c++) {
+      const addr = rowAddr + c;
+      cols.push({ addr, val: cpu.peek(addr) });
     }
+    rows.push({ addr: rowAddr, cols });
+  }
 
-    return { rows, offsetY: safeStart * ROW_HEIGHT };
-  }, [scrollTop, viewHeight, cpu]);
+  const offsetY = safeStart * ROW_HEIGHT;
 
   return (
     <div className="group relative flex h-full flex-col bg-black/20 font-mono text-sm">

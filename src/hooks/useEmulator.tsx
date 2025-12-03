@@ -34,7 +34,6 @@ export const useEmulator = () => {
   const [error, setError] = useState<string | null>(null);
   const [isRunning, setIsRunning] = useState(false);
   const [breakpoints, setBreakpoints] = useState<Set<number>>(new Set());
-  const lastOutputLengthRef = useRef(0);
   const lastStateUpdateRef = useRef(0);
 
   const syncState = useCallback(() => {
@@ -43,16 +42,9 @@ export const useEmulator = () => {
     // handle output - always process immediately
     if (cpu.stdout.length > 0) {
       const newChars = cpu.stdout.splice(0);
-
       setOutput((prev) => {
         const combined = [...prev, ...newChars];
-        const trimmed = combined.length > 4096 ? combined.slice(-4096) : combined;
-
-        if (trimmed.length === lastOutputLengthRef.current) {
-          return prev;
-        }
-        lastOutputLengthRef.current = trimmed.length;
-        return trimmed;
+        return combined.length > 4096 ? combined.slice(-4096) : combined;
       });
     }
 
@@ -72,6 +64,7 @@ export const useEmulator = () => {
 
     const tick = () => {
       if (cpu.halted) {
+        syncState();
         setIsRunning(false);
         setState(cpu.getState());
         return;
@@ -83,6 +76,7 @@ export const useEmulator = () => {
 
           // check breakpoint before executing
           if (breakpoints.has(cpu.pc)) {
+            syncState();
             setIsRunning(false);
             setState(cpu.getState());
             return;
@@ -90,13 +84,16 @@ export const useEmulator = () => {
 
           cpu.step();
         }
+
+        // always sync output after execution batch
         syncState();
 
-        if (!cpu.halted) {
-          frameId = requestAnimationFrame(tick);
-        } else {
-          setIsRunning(false);
+        if (cpu.halted) {
+          // program finished - force final state update
           setState(cpu.getState());
+          setIsRunning(false);
+        } else {
+          frameId = requestAnimationFrame(tick);
         }
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
@@ -136,12 +133,9 @@ export const useEmulator = () => {
       // force immediate state sync when stepping (no throttle)
       if (cpu.stdout.length > 0) {
         const newChars = cpu.stdout.splice(0);
-
         setOutput((prev) => {
           const combined = [...prev, ...newChars];
-          const trimmed = combined.length > 4096 ? combined.slice(-4096) : combined;
-          lastOutputLengthRef.current = trimmed.length;
-          return trimmed;
+          return combined.length > 4096 ? combined.slice(-4096) : combined;
         });
       }
       setState(cpu.getState());
@@ -207,7 +201,6 @@ export const useEmulator = () => {
    */
   const clearOutput = useCallback(() => {
     setOutput([]);
-    lastOutputLengthRef.current = 0;
   }, []);
 
   /**

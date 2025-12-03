@@ -39,29 +39,51 @@ interface TerminalProps {
 export function Terminal({ output, isRunning = false, onClear }: TerminalProps) {
   const bottomRef = useRef<HTMLDivElement>(null);
   const [isWarmedUp, setIsWarmedUp] = useState(false);
-  const wasRunningRef = useRef(isRunning);
+  const [showCursor, setShowCursor] = useState(false);
+  const cursorTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // limit output to last 4096 characters for performance
   const safeOutput = output.length > 4096 ? output.slice(-4096) : output;
   const text = safeOutput.map((char) => String.fromCharCode(char)).join("");
 
-  // crt warm-up effect - simulates electron gun heating
+  // warm-up effect when output appears or running starts
   useEffect(() => {
-    const wasRunning = wasRunningRef.current;
-    wasRunningRef.current = isRunning;
+    if (isRunning || output.length > 0) {
+      if (!isWarmedUp) {
+        const timer = setTimeout(() => setIsWarmedUp(true), 500);
+        return () => clearTimeout(timer);
+      }
+    }
+  }, [isRunning, output.length, isWarmedUp]);
 
-    // reset warmup when transitioning from running to not running
-    if (wasRunning && !isRunning) {
+  // show cursor when running, keep visible briefly after stopping
+  useEffect(() => {
+    if (isRunning) {
+      setShowCursor(true);
+      if (cursorTimeoutRef.current) {
+        clearTimeout(cursorTimeoutRef.current);
+        cursorTimeoutRef.current = null;
+      }
+    } else if (showCursor) {
+      // keep cursor visible for 2 seconds after stopping
+      cursorTimeoutRef.current = setTimeout(() => {
+        setShowCursor(false);
+      }, 2000);
+      return () => {
+        if (cursorTimeoutRef.current) {
+          clearTimeout(cursorTimeoutRef.current);
+        }
+      };
+    }
+  }, [isRunning, showCursor]);
+
+  // reset warmup when output is cleared
+  useEffect(() => {
+    if (output.length === 0) {
       setIsWarmedUp(false);
-      return;
+      setShowCursor(false);
     }
-
-    // start warmup when running begins
-    if (isRunning && !isWarmedUp) {
-      const timer = setTimeout(() => setIsWarmedUp(true), 1200);
-      return () => clearTimeout(timer);
-    }
-  }, [isRunning, isWarmedUp]);
+  }, [output.length]);
 
   // throttled scroll - only scroll every 200ms to reduce layout thrashing
   useEffect(() => {
@@ -141,7 +163,7 @@ export function Terminal({ output, isRunning = false, onClear }: TerminalProps) 
       <div className="relative min-h-0 flex-1 overflow-hidden bg-black">
         {/* crt screen wrapper - apply curvature here */}
         <div
-          className={`crt-screen absolute inset-0 ${isRunning && !isWarmedUp ? "crt-warmup" : ""}`}
+          className={`crt-screen absolute inset-0 ${(isRunning || output.length > 0) && !isWarmedUp ? "crt-warmup" : ""}`}
         >
           {/* 1. phosphor glow overlay */}
           <div className="crt-glow" />
@@ -159,11 +181,11 @@ export function Terminal({ output, isRunning = false, onClear }: TerminalProps) 
           <div className="crt-bulge" />
 
           {/* 6. static noise (during warmup) */}
-          {isRunning && !isWarmedUp && <div className="crt-static" />}
+          {(isRunning || output.length > 0) && !isWarmedUp && <div className="crt-static" />}
 
           {/* 7. text content layer */}
           <div
-            className={`text-primary scrollbar-hide relative z-10 h-full w-full overflow-y-auto p-6 font-['VT323'] leading-none transition-opacity duration-700 ${(isRunning && isWarmedUp) || !isRunning ? "opacity-100" : "opacity-0"}`}
+            className={`text-primary scrollbar-hide relative z-10 h-full w-full overflow-y-auto p-6 font-['VT323'] leading-none transition-opacity duration-700 ${isWarmedUp || output.length === 0 ? "opacity-100" : "opacity-0"}`}
           >
             <div
               className="crt-text break-all whitespace-pre-wrap"
@@ -175,8 +197,8 @@ export function Terminal({ output, isRunning = false, onClear }: TerminalProps) 
             >
               {text}
 
-              {/* blinking cursor - show when running */}
-              {isRunning && (
+              {/* blinking cursor - show when running or briefly after */}
+              {showCursor && (
                 <span
                   className="bg-primary ml-1 inline-block h-[1em] w-[0.55em] animate-pulse align-text-bottom"
                   style={{
