@@ -1,6 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 
-import { Bug, Pause, Play, RefreshCw, RotateCcw, StepForward } from "lucide-react";
+import {
+  Bug,
+  Code2,
+  FileText,
+  Monitor,
+  Pause,
+  Play,
+  RefreshCw,
+  RotateCcw,
+  StepForward,
+} from "lucide-react";
 
 import { CodeEditor } from "@/components/CodeEditor";
 import { Debugger } from "@/components/Debugger";
@@ -160,9 +170,13 @@ export default function App() {
           <header className="border-primary/10 flex h-14 shrink-0 items-center justify-between border-b bg-black/40 px-6 backdrop-blur-sm">
             <div className="flex items-center gap-4">
               <div className="text-muted-foreground flex items-center gap-2.5 font-mono text-sm font-bold tracking-wide">
-                <span
-                  className={`h-2.5 w-2.5 rounded-full transition-all duration-300 ${isRunning ? "bg-primary animate-pulse shadow-[0_0_8px_var(--primary)]" : "bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.6)]"}`}
-                ></span>
+                {viewMode === "WORKBENCH" ? (
+                  <Code2 size={18} strokeWidth={2.5} className="text-primary" />
+                ) : viewMode === "TERMINAL" ? (
+                  <Monitor size={18} strokeWidth={2.5} className="text-primary" />
+                ) : (
+                  <FileText size={18} strokeWidth={2.5} className="text-primary" />
+                )}
                 <span className="lowercase">
                   {viewMode === "WORKBENCH"
                     ? "workbench"
@@ -181,9 +195,9 @@ export default function App() {
             <div className="flex items-center gap-3">
               <Button
                 onClick={handleAssemble}
-                variant="outline"
+                variant="ghost"
                 size="sm"
-                className="border-primary/20 hover:border-primary hover:bg-primary/10 text-primary group gap-2 lowercase shadow-none transition-all duration-300 hover:shadow-[0_0_12px_var(--primary)]"
+                className="text-primary hover:text-primary hover:bg-primary/10 group gap-2 lowercase transition-all duration-300"
               >
                 <RefreshCw
                   size={16}
@@ -199,7 +213,7 @@ export default function App() {
                 disabled={isRunning}
                 variant="ghost"
                 size="icon"
-                className="text-muted-foreground hover:text-primary group hover:bg-white/10 hover:shadow-[0_0_8px_var(--primary)] disabled:cursor-not-allowed disabled:opacity-30"
+                className="text-muted-foreground hover:text-primary group transition-all duration-300 hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-30"
                 title="step"
               >
                 <StepForward
@@ -213,7 +227,7 @@ export default function App() {
                 onClick={reset}
                 variant="ghost"
                 size="icon"
-                className="group text-red-400 hover:bg-red-500/10 hover:text-red-300 hover:shadow-[0_0_8px_rgba(239,68,68,0.3)]"
+                className="group text-red-400 transition-all duration-300 hover:bg-red-500/5 hover:text-red-300"
                 title="reset"
               >
                 <RotateCcw
@@ -225,26 +239,25 @@ export default function App() {
 
               <Button
                 onClick={isRunning ? pause : run}
+                variant="ghost"
                 size="sm"
+                style={{
+                  boxShadow: isRunning ? "0 0 10px rgba(239,68,68,0.4)" : "0 0 10px var(--primary)",
+                }}
                 className={`group min-w-[90px] gap-2 lowercase transition-all duration-300 ${
                   isRunning
-                    ? "bg-amber-500 text-black shadow-[0_0_16px_rgba(245,158,11,0.5)] hover:bg-amber-600 hover:shadow-[0_0_20px_rgba(245,158,11,0.7)]"
-                    : "bg-primary hover:bg-primary/90 text-black shadow-[0_0_16px_var(--primary)] hover:shadow-[0_0_20px_var(--primary)]"
+                    ? "bg-red-500/90 text-white hover:bg-red-600 hover:text-white hover:shadow-[0_0_12px_rgba(239,68,68,0.5)]"
+                    : "bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground hover:shadow-[0_0_14px_var(--primary)]"
                 }`}
               >
                 {isRunning ? (
                   <>
-                    <Pause
-                      size={16}
-                      fill="black"
-                      strokeWidth={3}
-                      className="transition-transform duration-300 group-hover:scale-110"
-                    />
+                    <Pause size={16} fill="currentColor" strokeWidth={3} />
                     <span className="font-extrabold">pause</span>
                   </>
                 ) : (
                   <>
-                    <Play size={16} fill="black" strokeWidth={3} />
+                    <Play size={16} fill="currentColor" strokeWidth={3} />
                     <span className="font-extrabold">run</span>
                   </>
                 )}
