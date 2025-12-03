@@ -31,7 +31,7 @@ export function Manual() {
             <ReactMarkdown
               remarkPlugins={[remarkGfm]}
               components={{
-                h1: ({ _, ...props }) => (
+                h1: ({ ...props }) => (
                   <h1
                     style={{
                       color: "#4ade80",
@@ -46,7 +46,7 @@ export function Manual() {
                     {...props}
                   />
                 ),
-                h2: ({ _, ...props }) => (
+                h2: ({ ...props }) => (
                   <h2
                     style={{
                       color: "#4ade80",
@@ -60,7 +60,7 @@ export function Manual() {
                     {...props}
                   />
                 ),
-                h3: ({ _, ...props }) => (
+                h3: ({ ...props }) => (
                   <h3
                     style={{
                       color: "#4ade80",
@@ -72,7 +72,7 @@ export function Manual() {
                     {...props}
                   />
                 ),
-                h4: ({ _, ...props }) => (
+                h4: ({ ...props }) => (
                   <h4
                     style={{
                       color: "#4ade80",
@@ -84,7 +84,7 @@ export function Manual() {
                     {...props}
                   />
                 ),
-                p: ({ _, ...props }) => (
+                p: ({ ...props }) => (
                   <p
                     style={{
                       color: "#9ca3af",
@@ -94,7 +94,7 @@ export function Manual() {
                     {...props}
                   />
                 ),
-                ul: ({ _, ...props }) => (
+                ul: ({ ...props }) => (
                   <ul
                     style={{
                       marginLeft: "2rem",
@@ -106,7 +106,7 @@ export function Manual() {
                     {...props}
                   />
                 ),
-                ol: ({ _, ...props }) => (
+                ol: ({ ...props }) => (
                   <ol
                     style={{
                       marginLeft: "2rem",
@@ -118,7 +118,7 @@ export function Manual() {
                     {...props}
                   />
                 ),
-                li: ({ _, ...props }) => (
+                li: ({ ...props }) => (
                   <li
                     style={{
                       display: "list-item",
@@ -129,7 +129,7 @@ export function Manual() {
                     {...props}
                   />
                 ),
-                strong: ({ _, ...props }) => (
+                strong: ({ ...props }) => (
                   <strong
                     style={{
                       color: "#4ade80",
@@ -138,7 +138,7 @@ export function Manual() {
                     {...props}
                   />
                 ),
-                em: ({ _, ...props }) => (
+                em: ({ ...props }) => (
                   <em
                     style={{
                       color: "rgba(74, 222, 128, 0.8)",
@@ -148,7 +148,6 @@ export function Manual() {
                   />
                 ),
                 code: ({
-                  _,
                   inline,
                   ...props
                 }: React.ComponentPropsWithoutRef<"code"> & { inline?: boolean }) =>
