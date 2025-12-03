@@ -19,14 +19,23 @@ import {
 } from "@/components/ui/alert-dialog";
 
 // --- flux-16 language definition ---
-const registers = /^(r\d+|sp|lr|pc|ivt|uart_tx|uart_rx|uart_stat)\b/i;
+const registers = /^(r\d{1,2}|sp|lr)\b/i;
+
+const systemConstants = /^(ivt|epc|eflags|uart_tx|uart_rx|uart_stat)\b/i;
+
+const directives = /^\.(org|word|define)\b/i;
 
 const instructions = new RegExp(
   "^(" +
+    // real instructions
     "add|sub|adc|and|or|xor|sra|sll|srl|lw|sw|addi|lui|jalr|sys|" +
+    // branch base
     "b|" +
+    // pseudo-ops
     "nop|mov|cmp|neg|jmp|ret|tst|clr|inc|dec|halt|rti|" +
+    // macros
     "li|not|push|pop|" +
+    // branch variants
     "beq|bne|bcs|bcc|bmi|bpl|bvs|bvc|bhi|bls|bge|blt|bgt|ble|bal" +
     ")\\b",
   "i"
@@ -34,18 +43,43 @@ const instructions = new RegExp(
 
 const fluxAssembly = StreamLanguage.define({
   token(stream) {
+    // skip whitespace
     if (stream.eatSpace()) return null;
+
+    // comments
     if (stream.peek() === ";") {
       stream.skipToEnd();
       return "comment";
     }
-    if (stream.match(/^\.[A-Z]+/i)) return "keyword";
+
+    // directives (.org, .word, .define)
+    if (stream.match(directives)) return "keyword";
+
+    // hex numbers
     if (stream.match(/^0x[0-9a-fA-F]+/)) return "number";
+
+    // decimal numbers (including negative)
     if (stream.match(/^-?\d+/)) return "number";
-    if (stream.match(registers)) return "variableName";
-    if (stream.match(/^[a-zA-Z0-9_]+:/)) return "labelName";
+
+    // label definitions (word followed by colon)
+    if (stream.match(/^[a-zA-Z_][a-zA-Z0-9_]*:/)) return "labelName";
+
+    // instructions (must check before general identifiers)
     if (stream.match(instructions)) return "typeName";
-    if (stream.match(/^[a-zA-Z0-9_]+/)) return "variableName";
+
+    // registers
+    if (stream.match(registers)) return "variableName";
+
+    // system constants
+    if (stream.match(systemConstants)) return "atom";
+
+    // label references / other identifiers
+    if (stream.match(/^[a-zA-Z_][a-zA-Z0-9_]*/)) return "variableName.special";
+
+    // punctuation
+    if (stream.match(/^[(),]/)) return "punctuation";
+
+    // skip unknown character
     stream.next();
     return null;
   },
@@ -65,15 +99,24 @@ const phosphorSyntax = createTheme({
     lineHighlight: "transparent",
   },
   styles: [
+    // comments - muted green italic
     { tag: t.comment, color: "#4d7a4d", fontStyle: "italic" },
-    {
-      tag: [t.variableName, t.labelName],
-      color: "#ffd700",
-      fontWeight: "bold",
-    },
-    { tag: t.number, color: "#60a5fa" },
-    { tag: t.keyword, color: "#c084fc", fontWeight: "bold" },
+    // instructions - bright green bold
     { tag: t.typeName, color: "#33ff33", fontWeight: "bold" },
+    // registers (r0-r15, sp, lr) - gold
+    { tag: t.variableName, color: "#ffd700", fontWeight: "bold" },
+    // label definitions - gold
+    { tag: t.labelName, color: "#ffd700", fontWeight: "bold" },
+    // label references - lighter gold
+    { tag: t.special(t.variableName), color: "#d4a" },
+    // system constants (IVT, UART_TX, etc) - cyan
+    { tag: t.atom, color: "#22d3ee", fontWeight: "bold" },
+    // numbers - blue
+    { tag: t.number, color: "#60a5fa" },
+    // directives (.org, .word) - purple
+    { tag: t.keyword, color: "#c084fc", fontWeight: "bold" },
+    // punctuation
+    { tag: t.punctuation, color: "#6b7280" },
   ],
 });
 
