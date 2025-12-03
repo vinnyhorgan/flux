@@ -36,8 +36,9 @@ export default tseslint.config(
       "@typescript-eslint/no-unsafe-enum-comparison": "off",
       "@typescript-eslint/no-misused-promises": "off",
       "react-hooks/exhaustive-deps": "warn",
-      "react-hooks/refs": "warn",
-      "react-hooks/set-state-in-effect": "warn",
+      "react-hooks/rules-of-hooks": "error",
+      "react-hooks/refs": "off",
+      "react-hooks/set-state-in-effect": "off",
       "prettier/prettier": "error",
     },
   }

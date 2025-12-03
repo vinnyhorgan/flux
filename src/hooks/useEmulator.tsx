@@ -195,7 +195,6 @@ export const useEmulator = () => {
     };
   }, []);
 
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   return {
     cpu,
     state,
