@@ -1,854 +1,1011 @@
-# FLUX-16 PROGRAMMER'S REFERENCE GUIDE
+# flux-16 programmer's manual
 
-**Version 1.0**  
-_Your Gateway to 16-Bit Computing_
-
----
-
-## TABLE OF CONTENTS
-
-1. [Introduction](#introduction)
-2. [Getting Started](#getting-started)
-3. [System Architecture](#system-architecture)
-4. [Instruction Set Reference](#instruction-set-reference)
-5. [Memory Map](#memory-map)
-6. [Programming Techniques](#programming-techniques)
-7. [Example Programs](#example-programs)
-8. [Troubleshooting](#troubleshooting)
+**congratulations!** you are now the proud owner of the flux-16 personal computer. this manual will guide you through the exciting world of 16-bit computing.
 
 ---
 
-## INTRODUCTION
+## welcome to flux-16
 
-Welcome to the FLUX-16 computer system! This manual is your complete guide to programming the FLUX-16, a 16-bit RISC architecture designed for clarity, simplicity, and educational value.
+the flux-16 is a 16-bit risc computer designed for education, experimentation, and the pure joy of programming. like the legendary commodore 64, the flux-16 puts you in complete control of the machine. every byte of memory, every register, every instruction—it's all yours.
 
-### What is FLUX-16?
+**what makes flux-16 special:**
 
-FLUX-16 is a minimalist 16-bit computer with:
+- **transparent architecture** - no hidden state, no black boxes
+- **immediate feedback** - see your code execute in real-time
+- **authentic experience** - green phosphor crt, warm-up glow, scanlines
+- **complete control** - from boot to interrupt handlers, you control it all
 
-- **16 general-purpose registers** (r0-r15)
-- **64K words** of addressable memory (128KB total)
-- **Memory-mapped I/O** for simple device access
-- **Interrupt system** for responsive programs
-- **Orthogonal instruction set** - every operation works the same way
-
-### Philosophy
-
-Unlike complex modern processors, FLUX-16 prioritizes:
-
-- **Explicitness** over hidden behavior
-- **Orthogonality** over special cases
-- **Simplicity** over raw performance
+this manual contains everything you need to become a flux-16 master.
 
 ---
 
-## GETTING STARTED
+## chapter 1: getting started
 
-### Your First Program
+### your first program
 
-Let's write "Hello, World!" to the terminal:
+let's write the classic "hello world" program. type this into the editor:
 
 ```asm
-; Hello World Program
-; Demonstrates basic I/O and string output
-
 .org 0x0000
 
-main:
-    LI r1, hello_msg    ; Load address of string
+start:
+    li r1, hello         ; load address of string
+    li r2, 0xff10        ; uart transmit register
 
-print_loop:
-    LW r2, 0(r1)        ; Load character from memory
-    BEQ done            ; If zero, we're done
-    SW r2, 0xFF10(r0)   ; Write to UART TX
-    ADDI r1, 1          ; Move to next character
-    JMP print_loop      ; Continue
+loop:
+    lw r3, 0(r1)         ; load character
+    beq r3, r0, done     ; if zero, we're done
+    sw r3, 0(r2)         ; send to uart
+    addi r1, r1, 1       ; next character
+    b loop               ; repeat
 
 done:
-    HALT                ; Stop execution
+    halt
 
-hello_msg:
-    .string "Hello, World!\n"
+hello:
+    .word 'h', 'e', 'l', 'l', 'o', '\n', 0
 ```
 
-### The Assemble-Run Cycle
+**to run your program:**
 
-1. **Write** your assembly code in the editor
-2. **Assemble** - Press the button to compile to machine code
-3. **Run** - Execute your program and see output
-4. **Debug** - Use step mode to watch execution
+1. click **compile** (or press ctrl+enter)
+2. click **run** to start execution
+3. watch your message appear on the terminal!
+
+congratulations! you just programmed a 16-bit computer.
 
 ---
 
-## SYSTEM ARCHITECTURE
+## chapter 2: understanding the machine
 
-### Register Set
+### the cpu
 
-FLUX-16 has 16 registers, each 16 bits wide:
+the flux-16 cpu is a 16-bit risc processor with:
 
-| Register   | Name    | Purpose                           |
-| ---------- | ------- | --------------------------------- |
-| **r0**     | ZERO    | Always reads as 0, writes ignored |
-| **r1-r13** | General | Your workspace                    |
-| **r14**    | SP      | Stack Pointer (by convention)     |
-| **r15**    | LINK    | Return address for subroutines    |
+- **16 general-purpose registers** (r0-r15)
+- **64k words of memory** (128kb total)
+- **4 status flags** (zero, negative, carry, overflow)
+- **memory-mapped io** for terminal communication
+- **interrupt support** for keyboard input
 
-> **TIP:** r0 being hardwired to zero is incredibly useful! You can use it to load zero into any register, or to discard results you don't need.
-
-### Status Flags
-
-Four condition flags track the result of operations:
-
-- **Z (Zero)** - Set when result is 0
-- **N (Negative)** - Set when bit 15 is 1
-- **C (Carry)** - Set on unsigned overflow
-- **V (Overflow)** - Set on signed overflow
-
-These flags are automatically set by arithmetic and logic operations. Use them with conditional branches to make decisions.
-
-### Word Size & Endianness
-
-- **Word:** 16 bits (2 bytes)
-- **Endianness:** Little-endian
-- **Addressing:** Word-addressable (addresses point to words, not bytes)
-
----
-
-## INSTRUCTION SET REFERENCE
-
-### Arithmetic Operations
-
-#### ADD - Add Registers
+### registers
 
 ```
-ADD rd, rs, rt
+r0     : always zero (hardwired)
+r1-r13 : general purpose
+r14    : stack pointer (sp) - grows downward
+r15    : link register (lr) - stores return address
 ```
 
-Adds `rs` and `rt`, stores result in `rd`. Sets Z, N, C, V flags.
+**special note about r0:**
+r0 always reads as zero. writing to r0 does nothing. this makes r0 perfect for comparisons and as a "discard" destination.
 
-**Example:**
-
-```asm
-ADD r3, r1, r2    ; r3 = r1 + r2
-```
-
-#### SUB - Subtract Registers
+### status flags
 
 ```
-SUB rd, rs, rt
+z : zero flag      - set when result is zero
+n : negative flag  - set when result is negative (bit 15 = 1)
+c : carry flag     - set on unsigned overflow
+v : overflow flag  - set on signed overflow
 ```
 
-Subtracts `rt` from `rs`, stores in `rd`. Sets Z, N, C, V flags.
+flags are automatically updated by arithmetic instructions (add, sub, adc, and, or, xor).
 
-**Example:**
-
-```asm
-SUB r4, r5, r6    ; r4 = r5 - r6
-CMP r1, r2        ; Same as SUB r0, r1, r2 (result discarded)
-```
-
-#### ADC - Add with Carry
+### memory map
 
 ```
-ADC rd, rs, rt
+0x0000 - 0xfeff : user memory (65,280 words)
+0xff00 - 0xff0f : interrupt vector table
+0xff10 - 0xff12 : uart registers
+0xff13 - 0xffff : reserved
 ```
 
-Adds `rs`, `rt`, and carry flag. Used for multi-word arithmetic.
-
-**Example:**
-
-```asm
-; 32-bit addition (r1:r2 + r3:r4 -> r5:r6)
-ADD r6, r2, r4    ; Add low words
-ADC r5, r1, r3    ; Add high words with carry
-```
-
-#### ADDI - Add Immediate
+### uart (terminal) registers
 
 ```
-ADDI rd, imm8
-```
-
-Adds signed 8-bit immediate to `rd`. Sets Z, N, C, V flags.
-
-**Example:**
-
-```asm
-ADDI r1, 5        ; r1 = r1 + 5
-ADDI r2, -10      ; r2 = r2 - 10
-INC r3            ; r3 = r3 + 1 (pseudo-op)
-DEC r4            ; r4 = r4 - 1 (pseudo-op)
-```
-
-### Logic Operations
-
-#### AND - Bitwise AND
-
-```
-AND rd, rs, rt
-```
-
-Performs bitwise AND. Sets Z, N flags.
-
-#### OR - Bitwise OR
-
-```
-OR rd, rs, rt
-```
-
-Performs bitwise OR. Sets Z, N flags.
-
-#### XOR - Bitwise XOR
-
-```
-XOR rd, rs, rt
-```
-
-Performs bitwise exclusive OR. Sets Z, N flags.
-
-**Example:**
-
-```asm
-AND r1, r2, r3    ; r1 = r2 & r3
-TST r4, r5        ; Test bits (AND r0, r4, r5)
-XOR r6, r6, r6    ; Clear r6 to zero
-```
-
-### Shift Operations
-
-#### SLL - Shift Left Logical
-
-```
-SLL rd, rs, imm4
-```
-
-Shifts `rs` left by `imm4` bits, stores in `rd`. Sets Z, N flags.
-
-#### SRL - Shift Right Logical
-
-```
-SRL rd, rs, imm4
-```
-
-Shifts `rs` right by `imm4` bits (zero-fill). Sets Z, N flags.
-
-#### SRA - Shift Right Arithmetic
-
-```
-SRA rd, rs, imm4
-```
-
-Shifts `rs` right by `imm4` bits (sign-extend). Sets Z, N flags.
-
-**Example:**
-
-```asm
-SLL r1, r2, 1     ; Multiply r2 by 2
-SRL r3, r4, 2     ; Unsigned divide r4 by 4
-SRA r5, r6, 3     ; Signed divide r6 by 8
-```
-
-### Memory Operations
-
-#### LW - Load Word
-
-```
-LW rd, offset(rs)
-```
-
-Loads word from memory at `rs + offset` into `rd`.
-
-#### SW - Store Word
-
-```
-SW rd, offset(rs)
-```
-
-Stores `rd` to memory at `rs + offset`.
-
-**Example:**
-
-```asm
-LW r1, 0(r2)      ; r1 = mem[r2]
-LW r3, 5(r4)      ; r3 = mem[r4 + 5]
-SW r5, 0(r6)      ; mem[r6] = r5
-SW r7, -2(r8)     ; mem[r8 - 2] = r7
-```
-
-#### LUI - Load Upper Immediate
-
-```
-LUI rd, imm8
-```
-
-Loads `imm8` into upper byte of `rd`, clears lower byte.
-
-**Example:**
-
-```asm
-LUI r1, 0x12      ; r1 = 0x1200
-ADDI r1, 0x34     ; r1 = 0x1234
-```
-
-### Control Flow
-
-#### BCC - Branch on Condition
-
-```
-B{condition} offset
-```
-
-Branches to `PC + offset` if condition is true.
-
-**Conditions:**
-
-- **BEQ** - Branch if Equal (Z = 1)
-- **BNE** - Branch if Not Equal (Z = 0)
-- **BCS** - Branch if Carry Set (C = 1)
-- **BCC** - Branch if Carry Clear (C = 0)
-- **BMI** - Branch if Minus (N = 1)
-- **BPL** - Branch if Plus (N = 0)
-- **BVS** - Branch if Overflow (V = 1)
-- **BVC** - Branch if No Overflow (V = 0)
-- **BHI** - Branch if Higher (unsigned >) (C=1 and Z=0)
-- **BLS** - Branch if Lower/Same (unsigned ≤) (C=0 or Z=1)
-- **BGE** - Branch if Greater/Equal (signed ≥) (N = V)
-- **BLT** - Branch if Less Than (signed <) (N ≠ V)
-- **BGT** - Branch if Greater Than (signed >) (Z=0 and N=V)
-- **BLE** - Branch if Less/Equal (signed ≤) (Z=1 or N≠V)
-- **BAL** - Branch Always
-- **JMP** - Jump (same as BAL, pseudo-op)
-
-**Example:**
-
-```asm
-CMP r1, r2        ; Compare r1 and r2
-BEQ equal         ; Branch if equal
-BGT greater       ; Branch if r1 > r2
-BLT less          ; Branch if r1 < r2
-```
-
-#### JALR - Jump and Link Register
-
-```
-JALR rd, rs
-```
-
-Saves return address in `rd`, jumps to address in `rs`.
-
-**Example:**
-
-```asm
-; Call subroutine
-LI r1, my_func
-JALR r15, r1      ; r15 = return address, jump to my_func
-
-my_func:
-    ; ... function code ...
-    RET           ; JALR r0, r15 (return)
-```
-
-### System Operations
-
-#### HALT
-
-```
-HALT
-```
-
-Stops CPU execution. Use at end of programs.
-
-#### RTI - Return from Interrupt
-
-```
-RTI
-```
-
-Returns from interrupt handler, restores PC and flags.
-
----
-
-## MEMORY MAP
-
-FLUX-16 has 65,536 words (128KB) of memory, organized as follows:
-
-```
-0x0000 ┌─────────────────────┐
-       │                     │
-       │   User Program      │
-       │   & Data            │
-       │                     │
-       │   (64K - 256 words) │
-       │                     │
-0xFEFF └─────────────────────┘
-0xFF00 ┌─────────────────────┐
-       │ Interrupt Vector    │
-0xFF01 │ Exception PC (EPC)  │
-0xFF02 │ Exception Flags     │
-       ├─────────────────────┤
-0xFF10 │ UART TX (write)     │
-0xFF11 │ UART RX (read)      │
-0xFF12 │ UART Status (read)  │
-       ├─────────────────────┤
-0xFF13 │                     │
-  :    │   Reserved for      │
-  :    │   Future Devices    │
-0xFFFF └─────────────────────┘
-```
-
-### Memory-Mapped I/O
-
-#### UART (Terminal)
-
-**0xFF10 - UART_TX (Write Only)**
-Write a character code (0-255) to transmit to terminal.
-
-**0xFF11 - UART_RX (Read Only)**
-Read next character from keyboard buffer. Reading consumes the character.
-
-**0xFF12 - UART_STAT (Read Only)**
-Status register:
-
-- Bit 1: RX Ready (1 = character waiting, 0 = buffer empty)
-
-**Example:**
-
-```asm
-; Output character
-LI r1, 'A'
-SW r1, 0xFF10(r0)
-
-; Input character (polling)
-wait_char:
-    LW r1, 0xFF12(r0)    ; Read status
-    ANDI r1, 0x02        ; Check bit 1
-    BEQ wait_char        ; Loop if not ready
-    LW r2, 0xFF11(r0)    ; Read character
-```
-
-#### Interrupt System
-
-**0xFF00 - IVT (Interrupt Vector Table)**
-Store the address of your interrupt handler here.
-
-**0xFF01 - EPC (Exception Program Counter)**
-CPU saves PC here when interrupt occurs.
-
-**0xFF02 - EFLAGS (Exception Flags)**
-CPU saves condition flags here when interrupt occurs.
-
-**Example:**
-
-```asm
-; Setup interrupt handler
-LI r1, keyboard_isr
-SW r1, 0xFF00(r0)      ; Set IVT
-
-keyboard_isr:
-    ; Handle interrupt
-    LW r1, 0xFF11(r0)   ; Read character
-    ; ... process input ...
-    RTI                 ; Return from interrupt
+0xff10 : uart_tx    - write to transmit character
+0xff11 : uart_rx    - read to receive character
+0xff12 : uart_stat  - bit 0: rx buffer not empty
 ```
 
 ---
 
-## PROGRAMMING TECHNIQUES
+## chapter 3: the instruction set
 
-### Stack Operations
+flux-16 uses five instruction formats. every instruction is 16 bits wide.
 
-Use r14 as stack pointer (grows downward):
+### r-type: register operations
 
-```asm
-; Initialize stack
-LI r14, 0xFF00        ; Top of user memory
+**format:** `opcode(4) | rd(4) | ra(4) | rb(4)`
 
-; Push register
-PUSH r1               ; Expands to: ADDI r14, -1; SW r1, 0(r14)
-
-; Pop register
-POP r2                ; Expands to: LW r2, 0(r14); ADDI r14, 1
+```
+add  rd, ra, rb    ; rd = ra + rb
+sub  rd, ra, rb    ; rd = ra - rb
+adc  rd, ra, rb    ; rd = ra + rb + carry
+and  rd, ra, rb    ; rd = ra & rb
+or   rd, ra, rb    ; rd = ra | rb
+xor  rd, ra, rb    ; rd = ra ^ rb
+sll  rd, ra, rb    ; rd = ra << rb
+srl  rd, ra, rb    ; rd = ra >> rb (logical)
+sra  rd, ra, rb    ; rd = ra >> rb (arithmetic)
 ```
 
-### Subroutines
+**examples:**
+
+```asm
+add r1, r2, r3     ; r1 = r2 + r3
+sub r4, r4, r1     ; r4 = r4 - r1 (subtract r1 from r4)
+and r5, r5, r6     ; r5 = r5 & r6 (bitwise and)
+```
+
+### i-type: immediate operations
+
+**format:** `opcode(4) | rd(4) | ra(4) | imm(4)`
+
+```
+addi rd, ra, imm   ; rd = ra + imm (sign-extended)
+```
+
+**example:**
+
+```asm
+addi r1, r1, 1     ; increment r1
+addi r2, r0, -5    ; r2 = -5 (using r0 as zero)
+```
+
+### a-type: load/store
+
+**format:** `opcode(4) | rd(4) | ra(4) | offset(4)`
+
+```
+lw  rd, offset(ra)    ; rd = memory[ra + offset]
+sw  rd, offset(ra)    ; memory[ra + offset] = rd
+```
+
+**examples:**
+
+```asm
+lw r1, 0(r2)       ; load word from address in r2
+sw r3, 4(r4)       ; store r3 at address r4+4
+lw r5, -2(r6)      ; load from r6-2 (negative offset)
+```
+
+### b-type: branches
+
+**format:** `opcode(4) | cond(4) | offset(8)`
+
+```
+beq  label    ; branch if equal (z = 1)
+bne  label    ; branch if not equal (z = 0)
+blt  label    ; branch if less than (signed)
+bge  label    ; branch if greater or equal (signed)
+bgt  label    ; branch if greater than (signed)
+ble  label    ; branch if less or equal (signed)
+bcs  label    ; branch if carry set (unsigned overflow)
+bcc  label    ; branch if carry clear
+bmi  label    ; branch if minus (n = 1)
+bpl  label    ; branch if plus (n = 0)
+bvs  label    ; branch if overflow set
+bvc  label    ; branch if overflow clear
+bhi  label    ; branch if higher (unsigned >)
+bls  label    ; branch if lower or same (unsigned ≤)
+bal  label    ; branch always (unconditional)
+```
+
+**note:** branches can reach ±127 words from current position.
+
+### s-type: special operations
+
+```
+lui  rd, imm      ; load upper immediate (rd = imm << 8)
+jalr rd, ra       ; jump and link register (rd = pc, pc = ra)
+sys  imm          ; system call
+```
+
+### pseudo-instructions
+
+these expand to real instructions:
+
+```
+nop              → add r0, r0, r0
+mov  rd, ra      → add rd, ra, r0
+li   rd, imm     → lui + addi (for 16-bit constants)
+b    label       → bal label
+jmp  ra          → jalr r0, ra
+ret              → jalr r0, r15
+push ra          → sw ra, -1(r14); addi r14, r14, -1
+pop  rd          → addi r14, r14, 1; lw rd, -1(r14)
+cmp  ra, rb      → sub r0, ra, rb (sets flags)
+tst  ra          → and r0, ra, ra (sets flags)
+neg  rd, ra      → sub rd, r0, ra
+not  rd, ra      → xor rd, ra, -1
+clr  rd          → add rd, r0, r0
+inc  rd          → addi rd, rd, 1
+dec  rd          → addi rd, rd, -1
+halt             → sys 0
+rti              → sys 1 (return from interrupt)
+```
+
+---
+
+## chapter 4: assembly language
+
+### assembler directives
+
+```
+.org address     ; set origin (starting address)
+.word value      ; emit 16-bit word
+.space n         ; reserve n words of space
+.text            ; code section (default)
+.data            ; data section
+```
+
+### labels
+
+labels mark addresses in your program:
+
+```asm
+start:           ; labels end with colon
+    add r1, r2, r3
+    b start      ; infinite loop
+```
+
+### constants
+
+the assembler provides built-in constants:
+
+```
+uart_tx    = 0xff10
+uart_rx    = 0xff11
+uart_stat  = 0xff12
+```
+
+### comments
+
+```asm
+; this is a comment - everything after ; is ignored
+add r1, r2, r3   ; comments can follow instructions
+```
+
+### number formats
+
+```
+42        ; decimal
+0x2a      ; hexadecimal
+0b101010  ; binary (if supported)
+'a'       ; character (ascii value)
+```
+
+---
+
+## chapter 5: programming techniques
+
+### using the stack
+
+the stack grows downward from high memory. r14 is the stack pointer.
+
+```asm
+; saving registers
+push r1
+push r2
+
+; doing work
+add r1, r2, r3
+
+; restoring registers
+pop r2
+pop r1
+```
+
+**stack discipline:**
+always pop in reverse order! the stack is last-in-first-out (lifo).
+
+### subroutines
+
+use jalr to call subroutines:
 
 ```asm
 main:
-    ; Save registers we'll use
-    PUSH r1
-    PUSH r2
+    li r1, 42
+    jalr r15, multiply    ; call multiply, save return address in r15
+    halt
 
-    ; Call subroutine
-    LI r1, my_sub
-    JALR r15, r1
-
-    ; Restore registers
-    POP r2
-    POP r1
-    HALT
-
-my_sub:
-    ; Function code here
-    ; r15 contains return address
-    RET               ; Returns to caller
+multiply:
+    add r1, r1, r1        ; r1 = r1 * 2
+    jalr r0, r15          ; return (jump to address in r15)
 ```
 
-### Multi-word Arithmetic
+**better pattern with stack:**
 
 ```asm
-; 32-bit addition: (r1:r2) = (r3:r4) + (r5:r6)
-ADD r2, r4, r6        ; Add low words
-ADC r1, r3, r5        ; Add high words with carry
+main:
+    push r15              ; save return address
+    jalr r15, subroutine
+    pop r15
+    ret
+
+subroutine:
+    push r15              ; save our return address
+    push r1               ; save registers we'll modify
+
+    ; do work here
+
+    pop r1                ; restore registers
+    pop r15
+    ret
 ```
 
-### Conditional Execution
+### loops
+
+**counting loop:**
 
 ```asm
-; if (r1 > r2) { r3 = r4 + r5; }
-CMP r1, r2
-BLE skip
-ADD r3, r4, r5
-skip:
-    ; continue...
-```
-
-### Loops
-
-```asm
-; for (r1 = 10; r1 > 0; r1--)
-LI r1, 10
+    li r1, 10         ; counter
 loop:
-    ; ... loop body ...
-    DEC r1
-    BNE loop
+    ; do something
+    dec r1            ; decrement
+    bne loop          ; continue if not zero
+```
+
+**infinite loop:**
+
+```asm
+forever:
+    ; do something
+    b forever
+```
+
+### conditional execution
+
+```asm
+    cmp r1, r2        ; compare r1 and r2
+    bge else          ; if r1 >= r2, jump to else
+
+    ; code for r1 < r2
+    b endif
+
+else:
+    ; code for r1 >= r2
+
+endif:
+    ; continue
 ```
 
 ---
 
-## EXAMPLE PROGRAMS
+## chapter 6: input/output
 
-### Echo Shell with Interrupt-Driven I/O
+### polling-based output
+
+the simplest way to output text:
 
 ```asm
-; Interrupt-driven terminal echo
-; Demonstrates ISR, keyboard input, screen output
+print_char:
+    li r2, uart_tx
+    sw r1, 0(r2)      ; send character in r1
+    ret
 
-.org 0x0000
+print_string:
+    ; r1 = address of null-terminated string
+    push r15
+    push r3
+    li r3, uart_tx
 
-main:
-    ; Setup interrupt handler
-    LI r1, keyboard_isr
-    SW r1, 0xFF00(r0)
-
-    ; Initialize stack
-    LI r14, 0xFF00
-
-    ; Print prompt
-    LI r1, prompt
-    JALR r15, r1
-
-idle_loop:
-    ; CPU idles here, interrupts do the work
-    JMP idle_loop
-
-keyboard_isr:
-    ; Read the character that triggered interrupt
-    LW r1, 0xFF11(r0)
-
-    ; Echo it back
-    SW r1, 0xFF10(r0)
-
-    ; Check for newline
-    LI r2, 10
-    CMP r1, r2
-    BNE isr_done
-
-    ; Print prompt after newline
-    PUSH r15
-    LI r1, prompt
-    JALR r15, r1
-    POP r15
-
-isr_done:
-    RTI
-
-; Subroutine: Print null-terminated string
-; Input: r1 = string address
-; Clobbers: r1, r2
-print_str:
-    PUSH r3
-    MOV r3, r1
 print_loop:
-    LW r2, 0(r3)
-    BEQ print_done
-    SW r2, 0xFF10(r0)
-    ADDI r3, 1
-    JMP print_loop
-print_done:
-    POP r3
-    RET
+    lw r2, 0(r1)      ; load character
+    beq r2, r0, print_done
+    sw r2, 0(r3)      ; send it
+    addi r1, r1, 1
+    b print_loop
 
-prompt:
-    .string "> "
+print_done:
+    pop r3
+    pop r15
+    ret
 ```
 
-### Fibonacci Sequence
+### polling-based input
+
+reading from the terminal:
 
 ```asm
-; Calculate Fibonacci numbers
-; Prints first N fibonacci numbers
+read_char:
+    li r1, uart_stat
+    li r2, uart_rx
+
+wait:
+    lw r3, 0(r1)      ; check status
+    andi r3, r3, 1    ; mask bit 0
+    beq r3, r0, wait  ; wait until data available
+
+    lw r1, 0(r2)      ; read character
+    ret
+```
+
+### interrupt-driven input
+
+set up interrupt vector table:
+
+```asm
+.org 0xff00
+    .word 0           ; vector 0: reset
+    .word kbd_handler ; vector 1: keyboard
 
 .org 0x0000
+start:
+    li r1, 0xff00
+    sw r1, 0(r0)      ; set ivt pointer (not needed if at 0xff00)
 
-main:
-    LI r14, 0xFF00        ; Initialize stack
-    LI r10, 10            ; Count (N=10)
+    ; enable interrupts (implementation-specific)
 
-    ; First two numbers
-    CLR r1                ; fib(0) = 0
-    LI r2, 1              ; fib(1) = 1
+main_loop:
+    ; do work
+    b main_loop
 
-    ; Print first number
-    MOV r3, r1
-    PUSH r1
-    PUSH r2
-    LI r1, print_num
-    JALR r15, r1
-    POP r2
-    POP r1
+kbd_handler:
+    push r1
+    push r2
 
-    DEC r10               ; Decrement count
+    li r1, uart_rx
+    lw r2, 0(r1)      ; read character
+
+    ; process character
+
+    pop r2
+    pop r1
+    rti               ; return from interrupt
+```
+
+---
+
+## chapter 7: example programs
+
+### fibonacci sequence
+
+```asm
+.org 0x0000
+
+start:
+    li r1, 0          ; fib(0)
+    li r2, 1          ; fib(1)
+    li r3, 10         ; count
+    li r4, uart_tx
 
 fib_loop:
-    ; Calculate next: r3 = r1 + r2
-    ADD r3, r1, r2
+    sw r1, 0(r4)      ; output current number
+    add r5, r1, r2    ; next = current + previous
+    mov r1, r2        ; shift values
+    mov r2, r5
+    dec r3
+    bne fib_loop
 
-    ; Print it
-    PUSH r1
-    PUSH r2
-    PUSH r3
-    MOV r3, r3            ; Number to print in r3
-    LI r1, print_num
-    JALR r15, r1
-    POP r3
-    POP r2
-    POP r1
-
-    ; Shift: r1=r2, r2=r3
-    MOV r1, r2
-    MOV r2, r3
-
-    ; Loop
-    DEC r10
-    BNE fib_loop
-
-    HALT
-
-; Subroutine: Print number in r3
-print_num:
-    ; Convert to decimal and print
-    ; (simplified - in reality need division)
-    PUSH r4
-    PUSH r5
-
-    ; ... digit conversion code ...
-
-    ; Print newline
-    LI r4, 10
-    SW r4, 0xFF10(r0)
-
-    POP r5
-    POP r4
-    RET
+    halt
 ```
 
-### Memory Fill Pattern
+### memory fill
 
 ```asm
-; Fill memory with pattern
-
+; fill memory with a pattern
 .org 0x0000
 
-main:
-    LI r1, 0x1000         ; Start address
-    LI r2, 0x2000         ; End address
-    LI r3, 0xABCD         ; Pattern
+start:
+    li r1, 0x1000     ; start address
+    li r2, 0x2000     ; end address
+    li r3, 0xdead     ; pattern
 
 fill_loop:
-    SW r3, 0(r1)          ; Write pattern
-    ADDI r1, 1            ; Next address
-    CMP r1, r2            ; Check if done
-    BLT fill_loop
+    sw r3, 0(r1)      ; write pattern
+    addi r1, r1, 1    ; next address
+    cmp r1, r2        ; reached end?
+    blt fill_loop
 
-    HALT
+    halt
+```
+
+### echo with transform
+
+```asm
+; read characters and echo them uppercase
+.org 0x0000
+
+start:
+    li r1, uart_rx
+    li r2, uart_tx
+    li r3, uart_stat
+
+echo_loop:
+    ; wait for input
+wait_input:
+    lw r4, 0(r3)
+    andi r4, r4, 1
+    beq r4, r0, wait_input
+
+    ; read character
+    lw r4, 0(r1)
+
+    ; convert to uppercase (if lowercase letter)
+    li r5, 'a'
+    cmp r4, r5
+    blt not_lower
+    li r5, 'z'
+    cmp r4, r5
+    bgt not_lower
+
+    ; is lowercase, convert
+    addi r4, r4, -32
+
+not_lower:
+    ; echo it
+    sw r4, 0(r2)
+    b echo_loop
 ```
 
 ---
 
-## TROUBLESHOOTING
+## chapter 8: debugging
 
-### Common Mistakes
+### the debugger
 
-**Forgetting r0 is read-only**
+the flux-16 includes a powerful visual debugger:
 
-```asm
-ADD r0, r1, r2        ; ❌ r0 stays 0
-ADD r3, r1, r2        ; ✅ Result in r3
-```
+**register view:**
 
-**Branch offset too large**
-Branches have ±127 word range. For longer jumps:
+- watch all 16 registers update in real-time
+- pc (program counter) shows current instruction address
+- sp (stack pointer) shows top of stack
+- flags show zero, negative, carry, overflow
 
-```asm
-; ❌ Too far
-BEQ distant_label
+**memory view:**
 
-; ✅ Use intermediate jump
-BNE skip
-JMP distant_label
-skip:
-```
+- scroll through entire 64k word address space
+- pc highlighted in green
+- sp highlighted in amber
+- non-zero values highlighted
+- follow modes: track pc or sp automatically
 
-**Forgetting to initialize stack**
+**controls:**
 
-```asm
-main:
-    LI r14, 0xFF00        ; ✅ Must initialize SP
-    PUSH r1               ; Now safe
-```
+- **run** - execute until halt or breakpoint
+- **pause** - suspend execution
+- **step** - execute one instruction
+- **reset** - restart from address 0x0000
 
-**Reading/Writing wrong MMIO address**
+### debugging tips
 
-```asm
-LW r1, 0xFF10(r0)     ; ❌ UART_TX is write-only
-LW r1, 0xFF11(r0)     ; ✅ UART_RX is readable
-```
+**tip 1: use step mode**
 
-**Not handling interrupts properly**
+when something goes wrong, step through instruction by instruction. watch registers change.
 
-```asm
-my_isr:
-    ; ... handler code ...
-    RET                 ; ❌ Use RTI, not RET!
+**tip 2: watch the stack**
 
-my_isr:
-    ; ... handler code ...
-    RTI                 ; ✅ Restores flags and PC
-```
+switch memory view to "follow sp" mode. watch the stack grow and shrink as you push/pop.
 
-### Debugging Tips
+**tip 3: strategic halts**
 
-1. **Use Step Mode** - Execute one instruction at a time
-2. **Watch Registers** - Monitor register panel for changes
-3. **Check Flags** - Ensure conditions are what you expect
-4. **Memory Viewer** - Follow PC and SP, inspect data
-5. **Start Simple** - Test small pieces before combining
+add `halt` instructions at checkpoints to pause and inspect state.
 
-### Performance Tips
+**tip 4: use r13 for debugging**
 
-1. **Use r0** - It's free and always available
-2. **Minimize Loads/Stores** - Keep data in registers
-3. **Shift vs Multiply** - Shifts are single instruction
-4. **Inline Short Subroutines** - Call overhead adds up
-5. **Unroll Loops** - For tight inner loops
+r13 can be a "debug register" - store values there to check calculations.
 
 ---
 
-## APPENDIX: INSTRUCTION ENCODING
+## chapter 9: advanced topics
 
-All instructions are 16 bits, organized by type:
+### optimizing for speed
 
-**R-Type:** `[op:4][rd:4][rs:4][rt:4]`  
-Used by: ADD, SUB, ADC, AND, OR, XOR, JALR
+**technique 1: register allocation**
 
-**I-Type:** `[op:4][rd:4][rs:4][imm4:4]`  
-Used by: SLL, SRL, SRA, LW, SW
+keep frequently-used values in registers, not memory.
 
-**A-Type:** `[op:4][rd:4][imm8:8]`  
-Used by: ADDI, LUI
+**technique 2: loop unrolling**
 
-**B-Type:** `[op:4][cond:4][imm8:8]`  
-Used by: BCC (all branch instructions)
+```asm
+; slow
+loop:
+    add r1, r1, 1
+    dec r2
+    bne loop
 
-**S-Type:** `[op:4][unused:4][imm8:8]`  
-Used by: SYS (HALT, RTI)
-
----
-
-## QUICK REFERENCE CARD
-
+; faster (unrolled)
+loop:
+    add r1, r1, 1
+    add r1, r1, 1
+    add r1, r1, 1
+    add r1, r1, 1
+    addi r2, r2, -4
+    bne loop
 ```
-┌─────────────────────────────────────────┐
-│  FLUX-16 QUICK REFERENCE                │
-├─────────────────────────────────────────┤
-│ ARITHMETIC                              │
-│  ADD   rd, rs, rt    rd = rs + rt       │
-│  SUB   rd, rs, rt    rd = rs - rt       │
-│  ADC   rd, rs, rt    rd = rs + rt + C   │
-│  ADDI  rd, imm8      rd = rd + imm8     │
-├─────────────────────────────────────────┤
-│ LOGIC                                   │
-│  AND   rd, rs, rt    rd = rs & rt       │
-│  OR    rd, rs, rt    rd = rs | rt       │
-│  XOR   rd, rs, rt    rd = rs ^ rt       │
-├─────────────────────────────────────────┤
-│ SHIFT                                   │
-│  SLL   rd, rs, imm   rd = rs << imm     │
-│  SRL   rd, rs, imm   rd = rs >>> imm    │
-│  SRA   rd, rs, imm   rd = rs >> imm     │
-├─────────────────────────────────────────┤
-│ MEMORY                                  │
-│  LW    rd, off(rs)   rd = mem[rs+off]   │
-│  SW    rd, off(rs)   mem[rs+off] = rd   │
-│  LUI   rd, imm8      rd = imm8 << 8     │
-├─────────────────────────────────────────┤
-│ BRANCH (after CMP)                      │
-│  BEQ / BNE          = / ≠               │
-│  BGT / BLE          > / ≤ (signed)      │
-│  BLT / BGE          < / ≥ (signed)      │
-│  BHI / BLS          > / ≤ (unsigned)    │
-│  BCS / BCC          carry set/clear     │
-├─────────────────────────────────────────┤
-│ CONTROL                                 │
-│  JALR  rd, rs       rd=PC+1; PC=rs      │
-│  HALT               Stop execution      │
-│  RTI                Return from ISR     │
-├─────────────────────────────────────────┤
-│ PSEUDO-OPS                              │
-│  MOV   rd, rs       rd = rs             │
-│  CMP   rs, rt       Compare (set flags) │
-│  JMP   label        Unconditional jump  │
-│  RET                Return from call    │
-│  NOP                No operation        │
-│  CLR   rd           rd = 0              │
-│  INC/DEC rd         rd += 1 / rd -= 1   │
-│  PUSH/POP rd        Stack operations    │
-│  LI    rd, imm16    Load 16-bit imm     │
-├─────────────────────────────────────────┤
-│ REGISTERS                               │
-│  r0    Always zero (ZERO)               │
-│  r1-13 General purpose                  │
-│  r14   Stack Pointer (SP)               │
-│  r15   Link Register (LR)               │
-├─────────────────────────────────────────┤
-│ FLAGS                                   │
-│  Z     Zero (result = 0)                │
-│  N     Negative (bit 15 = 1)            │
-│  C     Carry (unsigned overflow)        │
-│  V     Overflow (signed overflow)       │
-├─────────────────────────────────────────┤
-│ MEMORY MAP                              │
-│  0x0000-0xFEFF    User memory           │
-│  0xFF00           Interrupt Vector      │
-│  0xFF01           Exception PC          │
-│  0xFF02           Exception Flags       │
-│  0xFF10           UART TX (write)       │
-│  0xFF11           UART RX (read)        │
-│  0xFF12           UART Status (read)    │
-└─────────────────────────────────────────┘
+
+**technique 3: avoid memory**
+
+memory access is slower than register operations.
+
+### writing position-independent code
+
+avoid absolute addresses:
+
+```asm
+; bad (position-dependent)
+    li r1, 0x1000
+    lw r2, 0(r1)
+
+; good (position-independent)
+    jalr r1, get_data
+get_data:
+    lw r2, 0(r1)      ; load from address after call
+```
+
+### implementing data structures
+
+**array access:**
+
+```asm
+; array[index]
+; r1 = base address, r2 = index
+    add r3, r1, r2    ; calculate address
+    lw r4, 0(r3)      ; load element
+```
+
+**struct access:**
+
+```asm
+; struct { x, y, z }
+; r1 = struct pointer
+    lw r2, 0(r1)      ; x
+    lw r3, 1(r1)      ; y
+    lw r4, 2(r1)      ; z
 ```
 
 ---
 
-**FLUX-16 Programmer's Reference Guide v1.0**  
-_© 2025 - Made with ♥ for learning_
+## chapter 10: the architecture
+
+### instruction encoding
+
+every instruction is exactly 16 bits:
+
+**r-type:** `[opcode:4][rd:4][ra:4][rb:4]`
+
+```
+add r3, r1, r2
+= 0001 0011 0001 0010
+```
+
+**i-type:** `[opcode:4][rd:4][ra:4][imm:4]`
+
+```
+addi r1, r1, 5
+= 0010 0001 0001 0101
+```
+
+### cpu cycle
+
+1. **fetch:** load instruction from memory[pc]
+2. **decode:** determine operation and operands
+3. **execute:** perform operation
+4. **writeback:** store result in destination register
+5. **update pc:** advance to next instruction
+
+### pipelining (conceptual)
+
+the flux-16 emulator doesn't pipeline, but real hardware might:
+
+```
+clock:  1    2    3    4    5
+inst1:  F    D    E    W
+inst2:       F    D    E    W
+inst3:            F    D    E    W
+```
+
+this is why nops exist - to fill pipeline bubbles.
+
+---
+
+## chapter 11: reference tables
+
+### opcode reference
+
+| opcode | mnemonic | format | operation                  |
+| ------ | -------- | ------ | -------------------------- |
+| 0x0    | add      | r-type | rd = ra + rb               |
+| 0x1    | sub      | r-type | rd = ra - rb               |
+| 0x2    | adc      | r-type | rd = ra + rb + c           |
+| 0x3    | and      | r-type | rd = ra & rb               |
+| 0x4    | or       | r-type | rd = ra \| rb              |
+| 0x5    | xor      | r-type | rd = ra ^ rb               |
+| 0x6    | sll      | r-type | rd = ra << rb              |
+| 0x7    | srl      | r-type | rd = ra >> rb (logical)    |
+| 0x8    | sra      | r-type | rd = ra >> rb (arithmetic) |
+| 0x9    | lw       | a-type | rd = mem[ra + offset]      |
+| 0xa    | sw       | a-type | mem[ra + offset] = rd      |
+| 0xb    | addi     | i-type | rd = ra + imm              |
+| 0xc    | lui      | s-type | rd = imm << 8              |
+| 0xd    | jalr     | s-type | rd = pc; pc = ra           |
+| 0xe    | branch   | b-type | conditional branch         |
+| 0xf    | sys      | s-type | system call                |
+
+### condition codes
+
+| code | mnemonic | meaning                | flags        |
+| ---- | -------- | ---------------------- | ------------ |
+| 0x0  | beq      | equal                  | z = 1        |
+| 0x1  | bne      | not equal              | z = 0        |
+| 0x2  | bcs      | carry set              | c = 1        |
+| 0x3  | bcc      | carry clear            | c = 0        |
+| 0x4  | bmi      | minus                  | n = 1        |
+| 0x5  | bpl      | plus                   | n = 0        |
+| 0x6  | bvs      | overflow set           | v = 1        |
+| 0x7  | bvc      | overflow clear         | v = 0        |
+| 0x8  | bhi      | higher (unsigned)      | c=1 && z=0   |
+| 0x9  | bls      | lower/same (unsigned)  | c=0 \|\| z=1 |
+| 0xa  | bge      | greater/equal (signed) | n = v        |
+| 0xb  | blt      | less than (signed)     | n ≠ v        |
+| 0xc  | bgt      | greater than (signed)  | z=0 && n=v   |
+| 0xd  | ble      | less/equal (signed)    | z=1 \|\| n≠v |
+| 0xe  | bal      | always                 | 1            |
+| 0xf  | reserved | -                      | -            |
+
+### system calls
+
+| imm | name | operation             |
+| --- | ---- | --------------------- |
+| 0   | halt | stop execution        |
+| 1   | rti  | return from interrupt |
+
+---
+
+## chapter 12: troubleshooting
+
+### common mistakes
+
+**mistake: forgot to initialize stack pointer**
+
+```asm
+; wrong
+start:
+    push r1    ; undefined behavior!
+
+; right
+start:
+    li r14, 0xfffe    ; initialize sp
+    push r1            ; now safe
+```
+
+**mistake: infinite loop without halt**
+
+```asm
+; wrong (cpu will run forever)
+start:
+    b start
+
+; right (if intentional)
+start:
+    b start
+
+; right (if you want to stop)
+start:
+    ; do work
+    halt
+```
+
+**mistake: modifying r0**
+
+```asm
+; wrong
+    add r0, r1, r2    ; r0 stays zero!
+
+; right
+    add r3, r1, r2    ; use any register except r0
+```
+
+**mistake: forgetting to save r15**
+
+```asm
+; wrong
+subroutine:
+    jalr r15, other    ; destroys return address!
+    ret                ; returns to wrong place
+
+; right
+subroutine:
+    push r15           ; save return address
+    jalr r15, other
+    pop r15
+    ret
+```
+
+### error messages
+
+**"undefined label: xyz"**
+
+you referenced a label that doesn't exist. check spelling.
+
+**"invalid register"**
+
+register names are r0-r15, sp, lr. case-insensitive.
+
+**"immediate value out of range"**
+
+4-bit immediates: -8 to 7
+8-bit immediates: -128 to 127
+use `li` pseudo-instruction for larger values.
+
+**"syntax error"**
+
+check instruction format. most instructions are: `mnemonic dest, src1, src2`
+
+---
+
+## chapter 13: the philosophy
+
+### why flux-16 exists
+
+modern computers are amazing but opaque. you press a key, and millions of transistors do... something. debugging tools show you what, but not why. frameworks abstract the machine away.
+
+flux-16 brings back the joy of understanding everything.
+
+### learning by doing
+
+the best way to learn flux-16:
+
+1. **type the examples** - don't copy-paste, type them
+2. **break things** - change instructions, see what happens
+3. **use the debugger** - step through, watch registers
+4. **write your own** - implement something from scratch
+5. **read code** - study the examples, understand every line
+
+### the retro aesthetic
+
+the green phosphor glow isn't just nostalgia—it's functional. the scanlines, the warmup, the monospace font—they put you in the mindset of when computers were tools you could master, not black boxes.
+
+---
+
+## appendix a: quick reference card
+
+```
+registers:  r0-r15, sp(r14), lr(r15)
+memory:     64k words (word = 16 bits)
+flags:      z, n, c, v
+
+arithmetic:
+  add  rd, ra, rb      and  rd, ra, rb
+  sub  rd, ra, rb      or   rd, ra, rb
+  adc  rd, ra, rb      xor  rd, ra, rb
+  addi rd, ra, imm
+
+shifts:
+  sll  rd, ra, rb      srl  rd, ra, rb
+  sra  rd, ra, rb
+
+memory:
+  lw   rd, offset(ra)
+  sw   rd, offset(ra)
+  lui  rd, imm
+
+branches:
+  beq bne blt bge bgt ble
+  bcs bcc bmi bpl bvs bvc
+  bhi bls bal
+
+control:
+  jalr rd, ra
+  sys  imm
+
+pseudo-ops:
+  nop  mov  li   b    jmp  ret
+  push pop  cmp  tst  neg  not
+  clr  inc  dec  halt rti
+
+directives:
+  .org  .word  .space  .text  .data
+
+uart:
+  0xff10: uart_tx (write)
+  0xff11: uart_rx (read)
+  0xff12: uart_stat (bit 0 = data available)
+```
+
+---
+
+## appendix b: ascii table
+
+```
+dec hex char | dec hex char | dec hex char | dec hex char
+---------------------------------------------------------
+ 32  20  sp  |  48  30  0   |  64  40  @   |  80  50  p
+ 33  21  !   |  49  31  1   |  65  41  a   |  81  51  q
+ 34  22  "   |  50  32  2   |  66  42  b   |  82  52  r
+ 35  23  #   |  51  33  3   |  67  43  c   |  83  53  s
+ 36  24  $   |  52  34  4   |  68  44  d   |  84  54  t
+ 37  25  %   |  53  35  5   |  69  45  e   |  85  55  u
+ 38  26  &   |  54  36  6   |  70  46  f   |  86  56  v
+ 39  27  '   |  55  37  7   |  71  47  g   |  87  57  w
+ 40  28  (   |  56  38  8   |  72  48  h   |  88  58  x
+ 41  29  )   |  57  39  9   |  73  49  i   |  89  59  y
+ 42  2a  *   |  58  3a  :   |  74  4a  j   |  90  5a  z
+ 43  2b  +   |  59  3b  ;   |  75  4b  k   |  91  5b  [
+ 44  2c  ,   |  60  3c  <   |  76  4c  l   |  92  5c  \
+ 45  2d  -   |  61  3d  =   |  77  4d  m   |  93  5d  ]
+ 46  2e  .   |  62  3e  >   |  78  4e  n   |  94  5e  ^
+ 47  2f  /   |  63  3f  ?   |  79  4f  o   |  95  5f  _
+
+special:
+  10 (0x0a) : newline (\n)
+  13 (0x0d) : carriage return (\r)
+   0 (0x00) : null (string terminator)
+```
+
+---
+
+## appendix c: common patterns
+
+### print newline
+
+```asm
+    li r1, 10
+    li r2, uart_tx
+    sw r1, 0(r2)
+```
+
+### print hex digit
+
+```asm
+print_hex:
+    ; r1 = digit (0-15)
+    li r2, 10
+    cmp r1, r2
+    blt is_digit
+    addi r1, r1, 55    ; 'a' - 10
+    b print_it
+is_digit:
+    addi r1, r1, 48    ; '0'
+print_it:
+    li r2, uart_tx
+    sw r1, 0(r2)
+    ret
+```
+
+### delay loop
+
+```asm
+delay:
+    ; r1 = delay count
+delay_loop:
+    dec r1
+    bne delay_loop
+    ret
+```
+
+### memory copy
+
+```asm
+memcpy:
+    ; r1 = dest, r2 = src, r3 = count
+copy_loop:
+    beq r3, r0, copy_done
+    lw r4, 0(r2)
+    sw r4, 0(r1)
+    addi r1, r1, 1
+    addi r2, r2, 1
+    dec r3
+    b copy_loop
+copy_done:
+    ret
+```
+
+---
+
+## closing thoughts
+
+you now have everything you need to master the flux-16. from simple output to interrupt handlers, from subroutines to optimizations—it's all at your fingertips.
+
+remember: computing is not magic. every instruction, every register change, every memory access—it all follows simple rules. the flux-16 makes those rules visible.
+
+**happy hacking!**
+
+---
+
+_flux-16 programmer's manual_  
+_revision 1.0 - december 2025_  
+_crafted with love for hackers everywhere_
