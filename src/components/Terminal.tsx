@@ -2,6 +2,18 @@ import { useEffect, useRef, useState } from "react";
 
 import { Maximize2, SquareTerminal, Trash2 } from "lucide-react";
 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+
 /**
  * terminal display props
  */
@@ -10,6 +22,8 @@ interface TerminalProps {
   output: number[];
   /** whether the cpu is currently running */
   isRunning?: boolean;
+  /** callback to clear the terminal output */
+  onClear?: () => void;
 }
 
 /**
@@ -22,7 +36,7 @@ interface TerminalProps {
  * - auto-scrolling to bottom
  * - output buffer limiting (4096 chars max)
  */
-export function Terminal({ output, isRunning = false }: TerminalProps) {
+export function Terminal({ output, isRunning = false, onClear }: TerminalProps) {
   const bottomRef = useRef<HTMLDivElement>(null);
   const [isWarmedUp, setIsWarmedUp] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -62,10 +76,6 @@ export function Terminal({ output, isRunning = false }: TerminalProps) {
     return () => clearTimeout(timer);
   }, [output.length]);
 
-  const handleClear = () => {
-    // output is managed by parent component
-  };
-
   const toggleFullscreen = () => {
     setIsFullscreen(!isFullscreen);
   };
@@ -85,17 +95,38 @@ export function Terminal({ output, isRunning = false }: TerminalProps) {
 
         <div className="flex items-center gap-3">
           {/* clear button */}
-          <button
-            onClick={handleClear}
-            className="group rounded-md p-1.5 text-red-400/60 transition-all duration-300 hover:bg-red-500/10 hover:text-red-400 hover:shadow-[0_0_8px_rgba(239,68,68,0.3)] active:scale-90"
-            title="clear output"
-          >
-            <Trash2
-              size={16}
-              strokeWidth={2.5}
-              className="transition-transform duration-300 group-hover:rotate-12"
-            />
-          </button>
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <button
+                className="group rounded-md p-1.5 text-red-400/60 transition-all duration-300 hover:bg-red-500/10 hover:text-red-400 hover:shadow-[0_0_8px_rgba(239,68,68,0.3)] active:scale-90"
+                title="clear output"
+              >
+                <Trash2
+                  size={16}
+                  strokeWidth={2.5}
+                  className="transition-transform duration-300 group-hover:rotate-12"
+                />
+              </button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle className="lowercase">clear terminal output?</AlertDialogTitle>
+                <AlertDialogDescription className="lowercase">
+                  this will permanently clear all text from the terminal display. this action cannot
+                  be undone.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel className="lowercase">cancel</AlertDialogCancel>
+                <AlertDialogAction
+                  onClick={onClear}
+                  className="bg-red-500 lowercase hover:bg-red-600"
+                >
+                  clear
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
 
           {/* fullscreen button */}
           <button

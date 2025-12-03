@@ -189,6 +189,15 @@ export const useEmulator = () => {
     [cpu]
   );
 
+  /**
+   * clears the terminal output buffer
+   * does not affect cpu state or memory
+   */
+  const clearOutput = useCallback(() => {
+    setOutput([]);
+    lastOutputLengthRef.current = 0;
+  }, []);
+
   useEffect(() => {
     return () => {
       setIsRunning(false);
@@ -207,5 +216,6 @@ export const useEmulator = () => {
     reset,
     compileAndLoad,
     inputKey,
+    clearOutput,
   };
 };

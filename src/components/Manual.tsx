@@ -15,15 +15,12 @@ export function Manual() {
 
   return (
     <div className="flex h-full flex-col bg-[#050505]">
-      {/* header - c64 style */}
+      {/* header */}
       <div className="border-primary/30 bg-primary/5 border-b px-6 py-4">
-        <div className="flex items-center gap-4">
+        <div className="flex items-center justify-center">
           <div className="text-primary font-mono text-2xl font-bold tracking-tight">
-            **** FLUX-16 PROGRAMMER'S REFERENCE ****
+            flux programming reference
           </div>
-        </div>
-        <div className="text-primary/60 mt-1 font-mono text-xs">
-          64K RAM SYSTEM 38911 BASIC BYTES FREE
         </div>
       </div>
 
@@ -37,38 +34,36 @@ export function Manual() {
       </div>
 
       <style>{`
-        /* c64-inspired manual styling */
+        /* manual styling */
         .manual-content {
           font-family: 'JetBrains Mono', monospace;
-          color: #4ade80;
+          color: hsl(var(--foreground));
           line-height: 1.7;
         }
 
         .manual-content h1 {
-          color: #4ade80;
+          color: hsl(var(--primary));
           font-size: 2rem;
           font-weight: bold;
-          text-transform: uppercase;
           letter-spacing: 0.05em;
-          border-bottom: 2px solid #4ade80;
+          border-bottom: 2px solid hsl(var(--primary));
           padding-bottom: 0.5rem;
           margin-top: 2rem;
           margin-bottom: 1.5rem;
         }
 
         .manual-content h2 {
-          color: #86efac;
+          color: hsl(var(--primary));
           font-size: 1.5rem;
           font-weight: bold;
-          text-transform: uppercase;
           margin-top: 2rem;
           margin-bottom: 1rem;
-          border-left: 4px solid #4ade80;
+          border-left: 4px solid hsl(var(--primary));
           padding-left: 1rem;
         }
 
         .manual-content h3 {
-          color: #bbf7d0;
+          color: hsl(var(--primary));
           font-size: 1.25rem;
           font-weight: bold;
           margin-top: 1.5rem;
@@ -76,7 +71,7 @@ export function Manual() {
         }
 
         .manual-content h4 {
-          color: #86efac;
+          color: hsl(var(--primary));
           font-size: 1.1rem;
           font-weight: bold;
           margin-top: 1rem;
@@ -84,49 +79,49 @@ export function Manual() {
         }
 
         .manual-content p {
-          color: #d1fae5;
+          color: hsl(var(--muted-foreground));
           margin-bottom: 1rem;
         }
 
         .manual-content strong {
-          color: #4ade80;
+          color: hsl(var(--primary));
           font-weight: bold;
         }
 
         .manual-content em {
-          color: #86efac;
+          color: hsl(var(--primary) / 0.8);
           font-style: italic;
         }
 
         .manual-content code {
-          background: #0a0a0a;
-          color: #facc15;
+          background: hsl(var(--muted));
+          color: hsl(var(--accent-foreground));
           padding: 0.2em 0.4em;
           border-radius: 3px;
           font-family: 'JetBrains Mono', monospace;
           font-size: 0.9em;
-          border: 1px solid #4ade80/20;
+          border: 1px solid hsl(var(--border));
         }
 
         .manual-content pre {
-          background: #000;
-          border: 2px solid #4ade80;
+          background: hsl(var(--background));
+          border: 2px solid hsl(var(--primary));
           border-radius: 4px;
           padding: 1rem;
           overflow-x: auto;
           margin: 1.5rem 0;
-          box-shadow: 0 0 20px rgba(74, 222, 128, 0.1);
+          box-shadow: 0 0 20px hsl(var(--primary) / 0.1);
         }
 
         .manual-content pre code {
           background: transparent;
           border: none;
           padding: 0;
-          color: #4ade80;
+          color: hsl(var(--primary));
         }
 
         .manual-content ul, .manual-content ol {
-          color: #d1fae5;
+          color: hsl(var(--muted-foreground));
           margin-left: 1.5rem;
           margin-bottom: 1rem;
         }
@@ -136,88 +131,70 @@ export function Manual() {
         }
 
         .manual-content li::marker {
-          color: #4ade80;
+          color: hsl(var(--primary));
         }
 
         .manual-content blockquote {
-          border-left: 4px solid #facc15;
-          background: #0a0a0a;
+          border-left: 4px solid hsl(var(--accent));
+          background: hsl(var(--muted));
           padding: 1rem;
           margin: 1rem 0;
-          color: #fef3c7;
+          color: hsl(var(--muted-foreground));
         }
 
         .manual-content blockquote p {
-          color: #fef3c7;
+          color: hsl(var(--muted-foreground));
           margin: 0;
         }
 
         .manual-content blockquote strong {
-          color: #facc15;
+          color: hsl(var(--accent-foreground));
         }
 
         .manual-content table {
           width: 100%;
           border-collapse: collapse;
           margin: 1.5rem 0;
-          background: #0a0a0a;
-          border: 2px solid #4ade80;
+          background: hsl(var(--muted));
+          border: 2px solid hsl(var(--primary));
         }
 
         .manual-content th {
-          background: #4ade80;
-          color: #000;
+          background: hsl(var(--primary));
+          color: hsl(var(--primary-foreground));
           font-weight: bold;
           padding: 0.75rem;
           text-align: left;
-          border: 1px solid #4ade80;
+          border: 1px solid hsl(var(--primary));
         }
 
         .manual-content td {
-          color: #d1fae5;
+          color: hsl(var(--foreground));
           padding: 0.75rem;
-          border: 1px solid #4ade80/30;
+          border: 1px solid hsl(var(--border));
         }
 
         .manual-content tr:nth-child(even) {
-          background: #0a0a0a;
+          background: hsl(var(--muted) / 0.5);
         }
 
         .manual-content tr:nth-child(odd) {
-          background: #050505;
+          background: hsl(var(--background));
         }
 
         .manual-content hr {
           border: none;
-          border-top: 1px solid #4ade80/30;
+          border-top: 1px solid hsl(var(--border));
           margin: 2rem 0;
         }
 
         .manual-content a {
-          color: #60a5fa;
+          color: hsl(var(--primary));
           text-decoration: underline;
         }
 
         .manual-content a:hover {
-          color: #93c5fd;
-        }
-
-        /* scrollbar styling */
-        .manual-content::-webkit-scrollbar {
-          width: 12px;
-        }
-
-        .manual-content::-webkit-scrollbar-track {
-          background: #0a0a0a;
-        }
-
-        .manual-content::-webkit-scrollbar-thumb {
-          background: #4ade80;
-          border-radius: 6px;
-        }
-
-        .manual-content::-webkit-scrollbar-thumb:hover {
-          background: #86efac;
+          color: hsl(var(--primary) / 0.8);
         }
       `}</style>
     </div>

@@ -10,7 +10,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { useTheme } from "@/hooks/useTheme";
 
@@ -33,84 +32,75 @@ export function Sidebar({ activeTab, onTabChange }: SidebarProps) {
           f-16
         </div>
 
-        <TooltipProvider delayDuration={0}>
-          <div className="flex w-full flex-col items-center gap-3">
-            <NavButton
-              icon={<Code2 size={20} />}
-              label="workbench"
-              isActive={activeTab === "editor"}
-              onClick={() => onTabChange("editor")}
-            />
+        <div className="flex w-full flex-col items-center gap-3">
+          <NavButton
+            icon={<Code2 size={20} />}
+            label="workbench"
+            isActive={activeTab === "editor"}
+            onClick={() => onTabChange("editor")}
+          />
 
-            <NavButton
-              icon={<Terminal size={20} />}
-              label="terminal"
-              isActive={activeTab === "terminal"}
-              onClick={() => onTabChange("terminal")}
-            />
+          <NavButton
+            icon={<Terminal size={20} />}
+            label="terminal"
+            isActive={activeTab === "terminal"}
+            onClick={() => onTabChange("terminal")}
+          />
 
-            <div className="bg-border my-1 h-px w-8" />
+          <div className="bg-border my-1 h-px w-8" />
 
-            <NavButton
-              icon={<Book size={20} />}
-              label="manual"
-              isActive={activeTab === "manual"}
-              onClick={() => onTabChange("manual")}
-              color="amber"
-            />
-          </div>
+          <NavButton
+            icon={<Book size={20} />}
+            label="manual"
+            isActive={activeTab === "manual"}
+            onClick={() => onTabChange("manual")}
+            color="amber"
+          />
+        </div>
 
-          <div className="mt-auto flex flex-col items-center gap-2">
-            {/* theme selector dropdown */}
-            <DropdownMenu>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <DropdownMenuTrigger asChild>
-                    <button
-                      className="text-muted-foreground hover:text-primary flex h-10 w-10 items-center justify-center rounded-md transition-colors hover:bg-white/5"
-                      aria-label="select theme"
-                    >
-                      <Palette size={20} />
-                    </button>
-                  </DropdownMenuTrigger>
-                </TooltipTrigger>
-                <TooltipContent side="right">
-                  <p className="lowercase">themes</p>
-                </TooltipContent>
-              </Tooltip>
+        <div className="mt-auto flex flex-col items-center gap-2">
+          {/* theme selector dropdown */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                className="text-muted-foreground hover:text-primary flex h-10 w-10 items-center justify-center rounded-md transition-colors hover:bg-white/5"
+                aria-label="select theme"
+              >
+                <Palette size={20} />
+              </button>
+            </DropdownMenuTrigger>
 
-              <DropdownMenuContent side="right" align="end" className="w-48">
-                <DropdownMenuLabel className="text-xs font-normal lowercase">
-                  choose theme
-                </DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                {themeList.map((theme) => (
-                  <DropdownMenuItem
-                    key={theme.id}
-                    onClick={() => setTheme(theme.id)}
-                    className="flex cursor-pointer items-center gap-3 lowercase"
-                  >
-                    <div
-                      className="border-border/50 h-4 w-4 rounded-full border"
-                      style={{ backgroundColor: theme.preview }}
-                    />
-                    <span className={currentTheme === theme.id ? "text-primary font-medium" : ""}>
-                      {theme.name}
-                    </span>
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <DropdownMenuContent side="right" align="end" className="w-48">
+              <DropdownMenuLabel className="text-xs font-normal lowercase">
+                choose theme
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              {themeList.map((theme) => (
+                <DropdownMenuItem
+                  key={theme.id}
+                  onClick={() => setTheme(theme.id)}
+                  className="flex cursor-pointer items-center gap-3 lowercase"
+                >
+                  <div
+                    className="h-4 w-4 rounded-full border-2 border-white/20"
+                    style={{ backgroundColor: theme.preview }}
+                  />
+                  <span className={currentTheme === theme.id ? "font-medium" : ""}>
+                    {theme.name}
+                  </span>
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
 
-            <NavButton
-              icon={<Heart size={20} />}
-              label="about"
-              isActive={false}
-              onClick={() => setIsAboutOpen(true)}
-              color="red"
-            />
-          </div>
-        </TooltipProvider>
+          <NavButton
+            icon={<Heart size={20} />}
+            label="about"
+            isActive={false}
+            onClick={() => setIsAboutOpen(true)}
+            color="red"
+          />
+        </div>
       </aside>
 
       <AboutModal isOpen={isAboutOpen} onClose={() => setIsAboutOpen(false)} />
@@ -150,21 +140,14 @@ function NavButton({ icon, label, isActive, onClick, color = "green" }: NavButto
   const styles = colorStyles[color];
 
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <button
-          onClick={onClick}
-          className={`flex h-10 w-10 items-center justify-center rounded-md transition-all ${
-            isActive ? styles.active : `text-muted-foreground ${styles.hover}`
-          }`}
-          aria-label={label}
-        >
-          {icon}
-        </button>
-      </TooltipTrigger>
-      <TooltipContent side="right">
-        <p className="lowercase">{label}</p>
-      </TooltipContent>
-    </Tooltip>
+    <button
+      onClick={onClick}
+      className={`flex h-10 w-10 items-center justify-center rounded-md transition-all ${
+        isActive ? styles.active : `text-muted-foreground ${styles.hover}`
+      }`}
+      aria-label={label}
+    >
+      {icon}
+    </button>
   );
 }

@@ -7,6 +7,7 @@ import { Debugger } from "@/components/Debugger";
 import { Manual } from "@/components/Manual";
 import { Sidebar } from "@/components/Sidebar";
 import { Terminal } from "@/components/Terminal";
+import { Button } from "@/components/ui/button";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 
 import { useEmulator } from "@/hooks/useEmulator";
@@ -91,6 +92,7 @@ export default function App() {
     reset,
     compileAndLoad,
     inputKey,
+    clearOutput,
   } = useEmulator();
 
   // compile initial code only once on mount
@@ -177,23 +179,27 @@ export default function App() {
             </div>
 
             <div className="flex items-center gap-3">
-              <button
+              <Button
                 onClick={handleAssemble}
-                className="group border-primary/20 hover:border-primary hover:bg-primary/10 text-primary flex items-center gap-2 rounded-md border px-4 py-2 font-mono text-sm font-bold tracking-wide lowercase transition-all duration-300 hover:shadow-[0_0_12px_var(--primary)] active:scale-95 active:shadow-[0_0_8px_var(--primary)]"
+                variant="outline"
+                size="sm"
+                className="border-primary/20 hover:border-primary hover:bg-primary/10 text-primary group gap-2 lowercase shadow-none transition-all duration-300 hover:shadow-[0_0_12px_var(--primary)]"
               >
                 <RefreshCw
                   size={16}
                   className="transition-transform duration-500 group-hover:rotate-180"
                 />
                 assemble
-              </button>
+              </Button>
 
               <div className="bg-primary/20 h-6 w-px" />
 
-              <button
+              <Button
                 onClick={step}
                 disabled={isRunning}
-                className="group text-muted-foreground hover:text-primary active:bg-primary/20 rounded-md p-2 transition-all duration-300 hover:bg-white/10 hover:shadow-[0_0_8px_var(--primary)] active:scale-90 disabled:cursor-not-allowed disabled:opacity-30"
+                variant="ghost"
+                size="icon"
+                className="text-muted-foreground hover:text-primary group hover:bg-white/10 hover:shadow-[0_0_8px_var(--primary)] disabled:cursor-not-allowed disabled:opacity-30"
                 title="step"
               >
                 <StepForward
@@ -201,11 +207,13 @@ export default function App() {
                   strokeWidth={2.5}
                   className="transition-transform duration-300 group-hover:translate-x-0.5"
                 />
-              </button>
+              </Button>
 
-              <button
+              <Button
                 onClick={reset}
-                className="group rounded-md p-2 text-red-400 transition-all duration-300 hover:bg-red-500/10 hover:text-red-300 hover:shadow-[0_0_8px_rgba(239,68,68,0.3)] active:scale-90 active:bg-red-500/20"
+                variant="ghost"
+                size="icon"
+                className="group text-red-400 hover:bg-red-500/10 hover:text-red-300 hover:shadow-[0_0_8px_rgba(239,68,68,0.3)]"
                 title="reset"
               >
                 <RotateCcw
@@ -213,11 +221,12 @@ export default function App() {
                   strokeWidth={2.5}
                   className="transition-transform duration-500 group-hover:-rotate-180"
                 />
-              </button>
+              </Button>
 
-              <button
+              <Button
                 onClick={isRunning ? pause : run}
-                className={`group flex min-w-[90px] items-center justify-center gap-2 rounded-md px-5 py-2 font-mono text-sm font-bold tracking-wide lowercase transition-all duration-300 ${
+                size="sm"
+                className={`group min-w-[90px] gap-2 lowercase transition-all duration-300 ${
                   isRunning
                     ? "bg-amber-500 text-black shadow-[0_0_16px_rgba(245,158,11,0.5)] hover:bg-amber-600 hover:shadow-[0_0_20px_rgba(245,158,11,0.7)]"
                     : "bg-primary hover:bg-primary/90 text-black shadow-[0_0_16px_var(--primary)] hover:shadow-[0_0_20px_var(--primary)]"
@@ -239,7 +248,7 @@ export default function App() {
                     <span className="font-extrabold">run</span>
                   </>
                 )}
-              </button>
+              </Button>
             </div>
           </header>
 
@@ -263,7 +272,7 @@ export default function App() {
                       {/* top right: terminal */}
                       <ResizablePanel defaultSize={40} minSize={25}>
                         <div className="flex h-full flex-col">
-                          <Terminal output={output} isRunning={isRunning} />
+                          <Terminal output={output} isRunning={isRunning} onClear={clearOutput} />
                         </div>
                       </ResizablePanel>
 
@@ -281,7 +290,7 @@ export default function App() {
 
             {viewMode === "TERMINAL" && (
               <div className="animate-in fade-in h-full w-full bg-black duration-300">
-                <Terminal output={output} isRunning={isRunning} />
+                <Terminal output={output} isRunning={isRunning} onClear={clearOutput} />
               </div>
             )}
 

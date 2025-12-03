@@ -6,6 +6,18 @@ import { createTheme } from "@uiw/codemirror-themes";
 import CodeMirror, { EditorView } from "@uiw/react-codemirror";
 import { Check, Copy, FileCode, RotateCcw } from "lucide-react";
 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+
 // --- flux-16 language definition ---
 const registers = /^(r\d+|sp|lr|pc|ivt|uart_tx|uart_rx|uart_stat)\b/i;
 
@@ -263,10 +275,8 @@ export function CodeEditor({ value, onChange }: CodeEditorProps) {
   };
 
   const handleReset = () => {
-    if (confirm("Reset to default code? This will overwrite your current code.")) {
-      onChange(DEFAULT_CODE);
-      localStorage.removeItem("flux16-code");
-    }
+    onChange(DEFAULT_CODE);
+    localStorage.removeItem("flux16-code");
   };
 
   return (
@@ -319,17 +329,38 @@ export function CodeEditor({ value, onChange }: CodeEditorProps) {
           </button>
 
           {/* reset button */}
-          <button
-            onClick={handleReset}
-            className="group rounded-md p-1.5 text-amber-400/60 transition-all duration-300 hover:bg-amber-500/10 hover:text-amber-400 hover:shadow-[0_0_8px_rgba(245,158,11,0.3)] active:scale-90"
-            title="reset to default"
-          >
-            <RotateCcw
-              size={16}
-              strokeWidth={2.5}
-              className="transition-transform duration-500 group-hover:-rotate-180"
-            />
-          </button>
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <button
+                className="group rounded-md p-1.5 text-amber-400/60 transition-all duration-300 hover:bg-amber-500/10 hover:text-amber-400 hover:shadow-[0_0_8px_rgba(245,158,11,0.3)] active:scale-90"
+                title="reset to default"
+              >
+                <RotateCcw
+                  size={16}
+                  strokeWidth={2.5}
+                  className="transition-transform duration-500 group-hover:-rotate-180"
+                />
+              </button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle className="lowercase">reset to default code?</AlertDialogTitle>
+                <AlertDialogDescription className="lowercase">
+                  this will replace your current code with the default example program. your current
+                  work will be lost. this action cannot be undone.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel className="lowercase">cancel</AlertDialogCancel>
+                <AlertDialogAction
+                  onClick={handleReset}
+                  className="bg-amber-500 lowercase hover:bg-amber-600"
+                >
+                  reset
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </div>
       </div>
 
