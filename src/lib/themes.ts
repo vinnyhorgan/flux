@@ -1,9 +1,13 @@
-// theme system for flux-16
-// each theme defines the complete color palette
+/**
+ * theme system for flux-16
+ * each theme defines the complete color palette
+ */
 
+/** @public theme definition for external tooling */
 export interface Theme {
   name: string;
-  preview: string; // color for preview dot
+  /** color for preview dot in theme selector */
+  preview: string;
   colors: {
     // base colors
     background: string;

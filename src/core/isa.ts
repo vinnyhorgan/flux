@@ -105,14 +105,18 @@ export enum Condition {
   NV = 0xf,
 }
 
-// instruction formats
-// r-type: opcode(4) | rd(4) | rs(4) | rt(4)
-// i-type: opcode(4) | rd(4) | rs(4) | imm4(4)
-// a-type: opcode(4) | rd(4) | imm8(8)
-// b-type: opcode(4) | cond(4) | imm8(8)
-// s-type: opcode(4) | ignored(4) | imm8(8) syscall number
+/**
+ * instruction formats:
+ * - r-type: opcode(4) | rd(4) | rs(4) | rt(4)
+ * - i-type: opcode(4) | rd(4) | rs(4) | imm4(4)
+ * - a-type: opcode(4) | rd(4) | imm8(8)
+ * - b-type: opcode(4) | cond(4) | imm8(8)
+ * - s-type: opcode(4) | ignored(4) | imm8(8) syscall number
+ * @public
+ */
 export type InstructionType = "R" | "I" | "A" | "B" | "S";
 
+/** @public instruction definition for ISA documentation */
 export interface InstructionDef {
   mnemonic: string;
   op: Opcode;
@@ -145,12 +149,14 @@ export const INSTRUCTION_SET: Record<Opcode, InstructionDef> = {
   [Opcode.SYS]: { mnemonic: "SYS", op: Opcode.SYS, type: "S" },
 };
 
-// psuedo-instructions
+// pseudo-instructions that expand to real instructions
+/** @public pseudo-instruction definitions for documentation and tooling */
 export interface PseudoOpDef {
   mnemonic: string;
   mapping: string;
 }
 
+/** @public pseudo-instruction mappings */
 export const PSEUDO_OPS: Record<string, PseudoOpDef> = {
   // does nothing
   NOP: { mnemonic: "NOP", mapping: "ADD r0, r0, r0" },
@@ -178,7 +184,7 @@ export const PSEUDO_OPS: Record<string, PseudoOpDef> = {
   RTI: { mnemonic: "RTI", mapping: "SYS 1" },
 };
 
-// macros handled by the assembler
+/** @public macro definitions for assembler expansion */
 export const MACROS = {
   LI: {
     mnemonic: "LI",
@@ -218,7 +224,7 @@ export const BRANCH_ALIASES: Record<string, Condition> = {
   BAL: Condition.AL,
 };
 
-// utilities
+/** @public sign-extends an 8-bit value to 32 bits */
 export function signExtend8(value: number): number {
   return value & 0x80 ? value | 0xffffff00 : value;
 }
