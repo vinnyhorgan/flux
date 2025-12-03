@@ -7,7 +7,7 @@ export function Manual() {
   const [content, setContent] = useState("");
 
   useEffect(() => {
-    fetch("/MANUAL.md")
+    fetch("/manual.md")
       .then((res) => res.text())
       .then((text) => setContent(text))
       .catch((err) => console.error("failed to load manual:", err));
