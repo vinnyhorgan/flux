@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-import { Maximize2, SquareTerminal, Trash2 } from "lucide-react";
+import { SquareTerminal, Trash2 } from "lucide-react";
 
 import {
   AlertDialog,
@@ -30,8 +30,8 @@ interface TerminalProps {
  * retro crt terminal component
  *
  * features:
- * - phosphor green monochrome display
- * - crt scanline and curvature effects
+ * - phosphor monochrome display (theme color)
+ * - enhanced crt scanline and curvature effects
  * - warm-up glow animation
  * - auto-scrolling to bottom
  * - output buffer limiting (4096 chars max)
@@ -39,7 +39,6 @@ interface TerminalProps {
 export function Terminal({ output, isRunning = false, onClear }: TerminalProps) {
   const bottomRef = useRef<HTMLDivElement>(null);
   const [isWarmedUp, setIsWarmedUp] = useState(false);
-  const [isFullscreen, setIsFullscreen] = useState(false);
   const wasRunningRef = useRef(isRunning);
 
   // limit output to last 4096 characters for performance
@@ -59,7 +58,7 @@ export function Terminal({ output, isRunning = false, onClear }: TerminalProps) 
 
     // start warmup when running begins
     if (isRunning && !isWarmedUp) {
-      const timer = setTimeout(() => setIsWarmedUp(true), 1000);
+      const timer = setTimeout(() => setIsWarmedUp(true), 1200);
       return () => clearTimeout(timer);
     }
   }, [isRunning, isWarmedUp]);
@@ -76,14 +75,8 @@ export function Terminal({ output, isRunning = false, onClear }: TerminalProps) 
     return () => clearTimeout(timer);
   }, [output.length]);
 
-  const toggleFullscreen = () => {
-    setIsFullscreen(!isFullscreen);
-  };
-
   return (
-    <div
-      className={`flex h-full w-full flex-col font-mono ${isFullscreen ? "fixed inset-0 z-50" : ""}`}
-    >
+    <div className="flex h-full w-full flex-col font-mono">
       {/* header */}
       <div className="border-primary/10 flex h-10 shrink-0 items-center justify-between border-b bg-black/40 px-4 backdrop-blur-sm">
         <div className="flex items-center gap-2.5">
@@ -128,19 +121,6 @@ export function Terminal({ output, isRunning = false, onClear }: TerminalProps) 
             </AlertDialogContent>
           </AlertDialog>
 
-          {/* fullscreen button */}
-          <button
-            onClick={toggleFullscreen}
-            className="group hover:bg-primary/10 text-muted-foreground hover:text-primary rounded-md p-1.5 transition-all duration-300 hover:shadow-[0_0_8px_var(--primary)] active:scale-90"
-            title={isFullscreen ? "exit fullscreen" : "fullscreen"}
-          >
-            <Maximize2
-              size={16}
-              strokeWidth={2.5}
-              className="transition-transform duration-300 group-hover:scale-110"
-            />
-          </button>
-
           <div className="bg-primary/20 h-4 w-px" />
 
           {/* status indicator */}
@@ -163,34 +143,34 @@ export function Terminal({ output, isRunning = false, onClear }: TerminalProps) 
         <div
           className={`crt-screen absolute inset-0 ${isRunning && !isWarmedUp ? "crt-warmup" : ""}`}
         >
-          {/* 1. crt glow overlay */}
+          {/* 1. phosphor glow overlay */}
           <div className="crt-glow" />
 
           {/* 2. enhanced scanlines */}
           <div className="crt-scanlines" />
 
-          {/* 3. subtle vignette */}
+          {/* 3. vignette darkening */}
           <div className="crt-vignette" />
 
-          {/* 4. enhanced flicker */}
+          {/* 4. subtle flicker */}
           <div className="crt-flicker" />
 
-          {/* 5. screen bulge */}
+          {/* 5. screen bulge effect */}
           <div className="crt-bulge" />
 
-          {/* 6. static noise (on startup) */}
+          {/* 6. static noise (during warmup) */}
           {isRunning && !isWarmedUp && <div className="crt-static" />}
 
-          {/* 7. text layer */}
+          {/* 7. text content layer */}
           <div
-            className={`text-primary scrollbar-hide relative z-10 h-full w-full overflow-y-auto p-4 leading-none transition-opacity duration-500 ${(isRunning && isWarmedUp) || !isRunning ? "opacity-100" : "opacity-0"}`}
+            className={`text-primary scrollbar-hide relative z-10 h-full w-full overflow-y-auto p-6 font-['VT323'] leading-none transition-opacity duration-700 ${(isRunning && isWarmedUp) || !isRunning ? "opacity-100" : "opacity-0"}`}
           >
             <div
               className="crt-text break-all whitespace-pre-wrap"
               style={{
-                fontFamily: '"VT323", monospace',
-                fontSize: "32px",
+                fontSize: "28px",
                 fontVariantLigatures: "none",
+                letterSpacing: "0.02em",
               }}
             >
               {text}
@@ -198,9 +178,10 @@ export function Terminal({ output, isRunning = false, onClear }: TerminalProps) 
               {/* blinking cursor - show when running */}
               {isRunning && (
                 <span
-                  className="bg-primary ml-1 inline-block h-[1em] w-[0.6em] animate-pulse align-text-bottom"
+                  className="bg-primary ml-1 inline-block h-[1em] w-[0.55em] animate-pulse align-text-bottom"
                   style={{
-                    boxShadow: "0 0 12px var(--color-primary), 0 0 4px var(--color-primary)",
+                    boxShadow: "0 0 16px var(--color-primary), 0 0 6px var(--color-primary)",
+                    animation: "pulse 1.2s cubic-bezier(0.4, 0, 0.6, 1) infinite",
                   }}
                 >
                   &nbsp;
