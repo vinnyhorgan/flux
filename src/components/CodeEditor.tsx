@@ -49,10 +49,8 @@ const phosphorSyntax = createTheme({
     selection: "var(--color-secondary)",
     selectionMatch: "var(--color-secondary)",
     gutterBackground: "transparent",
-    gutterForeground: "var(--color-primary)",
-    lineHighlight: "transparent",
-    gutterBackground: "transparent",
     gutterForeground: "var(--color-muted-foreground)",
+    lineHighlight: "transparent",
   },
   styles: [
     { tag: t.comment, color: "#4d7a4d", fontStyle: "italic" },
