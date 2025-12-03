@@ -103,7 +103,7 @@ const tokenize = (line: string): string[] => {
  *
  * @param source - assembly source code as string
  * @returns binary machine code ready to load into cpu
- * @throws AssemblerError with line number on syntax or semantic errors
+ * @throws assemblerError with line number on syntax or semantic errors
  */
 export function assemble(source: string): Uint16Array {
   const lines = source.split("\n");
