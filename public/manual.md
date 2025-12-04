@@ -164,6 +164,70 @@ the 64k word address space is organized as:
 | UART_RX   | 0xff11  | read here to get input character |
 | UART_STAT | 0xff12  | bit 1: input available           |
 
+### vt-16 terminal control
+
+the vt-16 terminal is controlled via **escape sequences** sent to UART_TX, following the vt-100 standard. the terminal has a fixed **40×12** character display.
+
+**escape sequences:**
+
+| sequence       | name            | effect                           |
+| -------------- | --------------- | -------------------------------- |
+| `ESC[H`        | cursor home     | move cursor to position (1,1)    |
+| `ESC[row;colH` | cursor position | move cursor to (row, col)        |
+| `ESC[2J`       | clear screen    | clear entire screen, cursor home |
+| `ESC[K`        | clear to eol    | clear from cursor to end of line |
+| `ESC[2K`       | clear line      | clear entire current line        |
+| `ESC[nA`       | cursor up       | move cursor up n rows            |
+| `ESC[nB`       | cursor down     | move cursor down n rows          |
+| `ESC[nC`       | cursor forward  | move cursor right n columns      |
+| `ESC[nD`       | cursor back     | move cursor left n columns       |
+
+**note:** ESC is ascii 27 (0x1b). row and col are 1-indexed.
+
+**example: clear screen and position cursor:**
+
+```asm
+; clear screen: send ESC [ 2 J
+clear_screen:
+  li r1, 27           ; ESC
+  li r2, UART_TX
+  sw r1, 0(r2)
+  li r1, '['
+  sw r1, 0(r2)
+  li r1, '2'
+  sw r1, 0(r2)
+  li r1, 'J'
+  sw r1, 0(r2)
+  ret
+
+; move cursor to row 5, col 10: send ESC [ 5 ; 1 0 H
+goto_5_10:
+  li r1, 27           ; ESC
+  li r2, UART_TX
+  sw r1, 0(r2)
+  li r1, '['
+  sw r1, 0(r2)
+  li r1, '5'
+  sw r1, 0(r2)
+  li r1, ';'
+  sw r1, 0(r2)
+  li r1, '1'
+  sw r1, 0(r2)
+  li r1, '0'
+  sw r1, 0(r2)
+  li r1, 'H'
+  sw r1, 0(r2)
+  ret
+```
+
+**control characters:**
+
+| char | code | effect                    |
+| ---- | ---- | ------------------------- |
+| LF   | 10   | newline (move down + cr)  |
+| CR   | 13   | carriage return (col = 0) |
+| BS   | 8    | backspace (move left)     |
+
 ---
 
 ## part ii: the instruction set
@@ -1110,9 +1174,22 @@ literals
 
 i/o addresses
 ─────────────
-UART_TX  0xff10  write to output char
-UART_RX  0xff11  read to get input char
+UART_TX   0xff10  write to output char
+UART_RX   0xff11  read to get input char
 UART_STAT 0xff12  bit 1: input available
+
+vt-16 terminal (40×12 characters)
+─────────────────────────────────
+control via escape sequences to UART_TX:
+
+ESC[H       cursor home (1,1)
+ESC[r;cH    cursor to row r, col c
+ESC[2J      clear screen
+ESC[K       clear to end of line
+ESC[2K      clear entire line
+ESC[nA/B/C/D cursor up/down/right/left
+
+control chars: LF(10)=newline CR(13)=return BS(8)=backspace
 ═══════════════════════════════════════════════════════════════
 ```
 

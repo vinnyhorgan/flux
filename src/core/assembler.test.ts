@@ -915,6 +915,25 @@ describe("Assembler - .SPACE/.SKIP Directive", () => {
     const binary = assemble(source);
     expect(binary.length).toBe(5);
   });
+
+  it("should resolve symbols in .SPACE for correct label addresses", () => {
+    const source = `
+      .DEFINE SIZE 10
+      LI r1, after_space
+      HALT
+      .SPACE SIZE
+after_space:
+      .WORD 0x1234
+    `;
+    const binary = assemble(source);
+    // LI=2, HALT=1, SPACE=10, WORD=1 = 14 total
+    expect(binary.length).toBe(14);
+    // after_space should be at address 13
+    // LI expands to LUI + ADDI, ADDI's immediate should be 13
+    expect(binary[1] & 0xff).toBe(13);
+    // the word should be at position 13
+    expect(binary[13]).toBe(0x1234);
+  });
 });
 
 describe("Assembler - Expression Evaluation", () => {

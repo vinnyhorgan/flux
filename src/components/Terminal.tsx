@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { SquareTerminal, Trash2 } from "lucide-react";
 
@@ -14,6 +14,13 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 
+/** terminal dimensions - 40x12 for a nice 10:3 horizontal aspect ratio */
+const TERM_COLS = 40;
+const TERM_ROWS = 12;
+
+/** escape sequence codes */
+const ESC = 27;
+
 /**
  * terminal display props
  */
@@ -26,37 +33,165 @@ interface TerminalProps {
   onClear?: () => void;
 }
 
+/** terminal state for escape sequence parsing */
+interface TermState {
+  screen: number[][];
+  cursorX: number;
+  cursorY: number;
+  escapeMode: "none" | "esc" | "csi";
+  escapeBuffer: string;
+}
+
+/** creates initial terminal state */
+function createInitialState(): TermState {
+  return {
+    screen: Array.from({ length: TERM_ROWS }, () => Array<number>(TERM_COLS).fill(32)),
+    cursorX: 0,
+    cursorY: 0,
+    escapeMode: "none",
+    escapeBuffer: "",
+  };
+}
+
 /**
- * retro crt terminal component
+ * processes a single character through the terminal state machine
+ * handles vt-100 escape sequences: ESC[H (home), ESC[2J (clear), ESC[row;colH (position)
+ */
+function processChar(state: TermState, char: number): TermState {
+  const { screen, escapeMode, escapeBuffer } = state;
+  let { cursorX, cursorY } = state;
+
+  // escape sequence handling
+  if (escapeMode === "esc") {
+    if (char === 91) {
+      // '[' - start CSI sequence
+      return { ...state, escapeMode: "csi", escapeBuffer: "" };
+    }
+    // unknown escape, cancel
+    return { ...state, escapeMode: "none", escapeBuffer: "" };
+  }
+
+  if (escapeMode === "csi") {
+    // CSI sequence in progress - collect until we get a letter
+    if (char >= 64 && char <= 126) {
+      // final byte - execute command
+      const cmd = String.fromCharCode(char);
+      const params = escapeBuffer.split(";").map((p) => parseInt(p, 10) || 0);
+
+      if (cmd === "H" || cmd === "f") {
+        // cursor position: ESC[row;colH or ESC[H (home)
+        cursorY = Math.min(Math.max((params[0] || 1) - 1, 0), TERM_ROWS - 1);
+        cursorX = Math.min(Math.max((params[1] || 1) - 1, 0), TERM_COLS - 1);
+      } else if (cmd === "J") {
+        // erase display: ESC[2J (clear screen)
+        if (params[0] === 2) {
+          for (let row = 0; row < TERM_ROWS; row++) {
+            screen[row] = Array<number>(TERM_COLS).fill(32);
+          }
+          cursorX = 0;
+          cursorY = 0;
+        }
+      } else if (cmd === "K") {
+        // erase line: ESC[K or ESC[0K (to end), ESC[2K (whole line)
+        const mode = params[0] || 0;
+        if (mode === 0) {
+          for (let x = cursorX; x < TERM_COLS; x++) screen[cursorY][x] = 32;
+        } else if (mode === 2) {
+          screen[cursorY] = Array<number>(TERM_COLS).fill(32);
+        }
+      } else if (cmd === "A") {
+        // cursor up
+        cursorY = Math.max(cursorY - (params[0] || 1), 0);
+      } else if (cmd === "B") {
+        // cursor down
+        cursorY = Math.min(cursorY + (params[0] || 1), TERM_ROWS - 1);
+      } else if (cmd === "C") {
+        // cursor forward
+        cursorX = Math.min(cursorX + (params[0] || 1), TERM_COLS - 1);
+      } else if (cmd === "D") {
+        // cursor back
+        cursorX = Math.max(cursorX - (params[0] || 1), 0);
+      }
+
+      return {
+        screen,
+        cursorX,
+        cursorY,
+        escapeMode: "none",
+        escapeBuffer: "",
+      };
+    }
+
+    // accumulate parameter bytes
+    return { ...state, escapeBuffer: escapeBuffer + String.fromCharCode(char) };
+  }
+
+  // normal character processing
+  if (char === ESC) {
+    return { ...state, escapeMode: "esc", escapeBuffer: "" };
+  }
+
+  if (char === 10) {
+    // newline - move down, optionally scroll
+    cursorY++;
+    cursorX = 0;
+  } else if (char === 13) {
+    // carriage return
+    cursorX = 0;
+  } else if (char === 8) {
+    // backspace
+    if (cursorX > 0) cursorX--;
+  } else if (char >= 32 && char < 127) {
+    // printable character
+    if (cursorY < TERM_ROWS && cursorX < TERM_COLS) {
+      screen[cursorY][cursorX] = char;
+      cursorX++;
+    }
+    if (cursorX >= TERM_COLS) {
+      cursorX = 0;
+      cursorY++;
+    }
+  }
+
+  // scroll if needed
+  while (cursorY >= TERM_ROWS) {
+    screen.shift();
+    screen.push(Array<number>(TERM_COLS).fill(32));
+    cursorY--;
+  }
+
+  return { screen, cursorX, cursorY, escapeMode: "none", escapeBuffer: "" };
+}
+
+/**
+ * vt-16 terminal emulator
  *
  * features:
- * - phosphor monochrome display (theme color)
- * - enhanced crt scanline and curvature effects
- * - warm-up glow animation
- * - auto-scrolling to bottom
- * - output buffer limiting (4096 chars max)
+ * - 40x12 character grid display
+ * - vt-100 escape sequences (cursor positioning, clear screen)
+ * - phosphor crt effects
  */
 export function Terminal({ output, isRunning = false, onClear }: TerminalProps) {
-  const bottomRef = useRef<HTMLDivElement>(null);
-  const [isWarmedUp, setIsWarmedUp] = useState(false);
   const [showCursor, setShowCursor] = useState(false);
   const cursorTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // limit output to last 4096 characters for performance
-  const safeOutput = output.length > 4096 ? output.slice(-4096) : output;
-  const text = safeOutput.map((char) => String.fromCharCode(char)).join("");
-
-  // warm-up effect when output appears or running starts
-  useEffect(() => {
-    if (isRunning || output.length > 0) {
-      if (!isWarmedUp) {
-        const timer = setTimeout(() => setIsWarmedUp(true), 150);
-        return () => clearTimeout(timer);
-      }
+  // derive terminal state from output using useMemo for immediate updates
+  const termState = useMemo(() => {
+    let state = createInitialState();
+    for (let i = 0; i < output.length; i++) {
+      state = processChar(state, output[i]);
     }
-  }, [isRunning, output.length, isWarmedUp]);
+    return state;
+  }, [output]);
 
-  // show cursor when running, keep visible briefly after stopping
+  // reset cursor when output is cleared
+  useEffect(() => {
+    if (output.length === 0) {
+      setShowCursor(false);
+    }
+  }, [output.length]);
+
+  // cursor visibility
   useEffect(() => {
     if (isRunning) {
       setShowCursor(true);
@@ -65,37 +200,22 @@ export function Terminal({ output, isRunning = false, onClear }: TerminalProps) 
         cursorTimeoutRef.current = null;
       }
     } else if (showCursor) {
-      // keep cursor visible for 2 seconds after stopping
-      cursorTimeoutRef.current = setTimeout(() => {
-        setShowCursor(false);
-      }, 2000);
+      cursorTimeoutRef.current = setTimeout(() => setShowCursor(false), 2000);
       return () => {
-        if (cursorTimeoutRef.current) {
-          clearTimeout(cursorTimeoutRef.current);
-        }
+        if (cursorTimeoutRef.current) clearTimeout(cursorTimeoutRef.current);
       };
     }
   }, [isRunning, showCursor]);
 
-  // reset warmup when output is cleared
-  useEffect(() => {
-    if (output.length === 0) {
-      setIsWarmedUp(false);
-      setShowCursor(false);
-    }
-  }, [output.length]);
+  // render screen as text lines
+  const renderedScreen = termState.screen.map((row) => {
+    return row.map((c) => String.fromCharCode(c)).join("");
+  });
 
-  // throttled scroll - only scroll every 200ms to reduce layout thrashing
-  useEffect(() => {
-    if (output.length === 0) return;
-
-    const timer = setTimeout(() => {
-      if (bottomRef.current) {
-        bottomRef.current.scrollIntoView({ behavior: "auto" });
-      }
-    }, 200);
-    return () => clearTimeout(timer);
-  }, [output.length]);
+  // clear handler - just calls the parent's onClear which will reset output
+  const handleClear = useCallback(() => {
+    onClear?.();
+  }, [onClear]);
 
   return (
     <div className="flex h-full w-full flex-col font-mono">
@@ -104,7 +224,10 @@ export function Terminal({ output, isRunning = false, onClear }: TerminalProps) 
         <div className="flex items-center gap-2.5">
           <SquareTerminal size={18} className="text-primary" />
           <span className="text-muted-foreground font-mono text-sm font-bold tracking-wide lowercase">
-            vt-16 display
+            vt-16 terminal
+          </span>
+          <span className="text-muted-foreground/50 font-mono text-xs">
+            {TERM_COLS}×{TERM_ROWS}
           </span>
         </div>
 
@@ -134,7 +257,7 @@ export function Terminal({ output, isRunning = false, onClear }: TerminalProps) 
               <AlertDialogFooter>
                 <AlertDialogCancel className="lowercase">cancel</AlertDialogCancel>
                 <AlertDialogAction
-                  onClick={onClear}
+                  onClick={handleClear}
                   className="bg-red-500 lowercase hover:bg-red-600"
                 >
                   clear
@@ -159,59 +282,47 @@ export function Terminal({ output, isRunning = false, onClear }: TerminalProps) 
         </div>
       </div>
 
-      {/* screen container */}
-      <div className="relative min-h-0 flex-1 overflow-hidden bg-black">
-        {/* crt screen wrapper - apply curvature here */}
-        <div
-          className={`crt-screen absolute inset-0 ${(isRunning || output.length > 0) && !isWarmedUp ? "crt-warmup" : ""}`}
-        >
-          {/* 1. phosphor glow overlay */}
+      {/* screen container - centers the terminal display */}
+      <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-black/90 p-4">
+        {/* crt screen wrapper - fixed aspect ratio container with border */}
+        <div className="crt-screen border-primary/30 relative h-full max-h-full w-full max-w-3xl rounded-sm border-2 shadow-[inset_0_0_30px_rgba(0,0,0,0.8)]">
           <div className="crt-glow" />
-
-          {/* 2. enhanced scanlines */}
           <div className="crt-scanlines" />
-
-          {/* 3. vignette darkening */}
           <div className="crt-vignette" />
-
-          {/* 4. subtle flicker */}
           <div className="crt-flicker" />
-
-          {/* 5. screen bulge effect */}
           <div className="crt-bulge" />
 
-          {/* 6. static noise (during warmup) */}
-          {(isRunning || output.length > 0) && !isWarmedUp && <div className="crt-static" />}
-
-          {/* 7. text content layer */}
-          <div
-            className={`text-primary scrollbar-hide relative z-10 h-full w-full overflow-y-auto p-6 font-['VT323'] leading-none transition-opacity duration-700 ${isWarmedUp || output.length === 0 ? "opacity-100" : "opacity-0"}`}
+          {/* character grid - fills the container */}
+          <pre
+            className="text-primary crt-text absolute inset-0 z-10 m-0 overflow-hidden p-4 font-['VT323']"
+            style={{
+              fontSize: "clamp(14px, 2.5vh, 24px)",
+              lineHeight: "1.5",
+              letterSpacing: "0.05em",
+            }}
           >
-            <div
-              className="crt-text break-all whitespace-pre-wrap"
-              style={{
-                fontSize: "28px",
-                fontVariantLigatures: "none",
-                letterSpacing: "0.02em",
-              }}
-            >
-              {text}
-
-              {/* blinking cursor - show when running or briefly after */}
-              {showCursor && (
-                <span
-                  className="bg-primary ml-1 inline-block h-[1em] w-[0.55em] animate-pulse align-text-bottom"
-                  style={{
-                    boxShadow: "0 0 16px var(--color-primary), 0 0 6px var(--color-primary)",
-                    animation: "pulse 1.2s cubic-bezier(0.4, 0, 0.6, 1) infinite",
-                  }}
-                >
-                  &nbsp;
-                </span>
-              )}
-            </div>
-            <div ref={bottomRef} />
-          </div>
+            {renderedScreen.map((line, y) => (
+              <div key={y} className="whitespace-pre">
+                {y === termState.cursorY && showCursor ? (
+                  <>
+                    {line.substring(0, termState.cursorX)}
+                    <span
+                      className="bg-primary inline-block animate-pulse"
+                      style={{
+                        width: "0.6em",
+                        height: "1.2em",
+                        verticalAlign: "text-bottom",
+                        boxShadow: "0 0 12px var(--color-primary)",
+                      }}
+                    />
+                    {line.substring(termState.cursorX + 1)}
+                  </>
+                ) : (
+                  line
+                )}
+              </div>
+            ))}
+          </pre>
         </div>
       </div>
     </div>

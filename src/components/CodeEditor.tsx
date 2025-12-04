@@ -30,7 +30,8 @@ import { type Program, programs } from "../programs";
 // --- flux-16 language definition ---
 const registers = /^(r\d{1,2}|sp|lr)\b/i;
 
-const systemConstants = /^(ivt|epc|eflags|uart_tx|uart_rx|uart_stat)\b/i;
+const systemConstants =
+  /^(ivt|epc|eflags|uart_tx|uart_rx|uart_stat|vt_cursor_x|vt_cursor_y|vt_cmd|vt_width|vt_height|vt_clear|vt_clear_line|vt_home)\b/i;
 
 const directives = /^\.(org|word|define|equ|ascii|asciiz|string|align|space|skip)\b/i;
 
@@ -359,19 +360,23 @@ export function CodeEditor({ value, onChange }: CodeEditorProps) {
                 <ChevronDown size={14} />
               </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-64">
+            <DropdownMenuContent align="end" className="w-[420px]">
               <DropdownMenuLabel className="lowercase">example programs</DropdownMenuLabel>
               <DropdownMenuSeparator />
-              {programs.map((program) => (
-                <DropdownMenuItem
-                  key={program.id}
-                  onClick={() => handleLoadProgram(program)}
-                  className="focus:bg-primary/20 focus:text-foreground flex cursor-pointer flex-col items-start gap-0.5"
-                >
-                  <span className="font-bold">{program.name}</span>
-                  <span className="text-muted-foreground text-xs">{program.description}</span>
-                </DropdownMenuItem>
-              ))}
+              <div className="grid grid-cols-2 gap-1 p-1">
+                {programs.map((program) => (
+                  <DropdownMenuItem
+                    key={program.id}
+                    onClick={() => handleLoadProgram(program)}
+                    className="focus:bg-primary/20 focus:text-foreground flex cursor-pointer flex-col items-start gap-0.5 rounded-md p-2"
+                  >
+                    <span className="font-bold">{program.name}</span>
+                    <span className="text-muted-foreground line-clamp-1 text-xs">
+                      {program.description}
+                    </span>
+                  </DropdownMenuItem>
+                ))}
+              </div>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>

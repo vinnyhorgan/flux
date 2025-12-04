@@ -50,7 +50,7 @@ print_loop:
 done:
   halt                 ; stop execution
 
-; string data using .string directive (null-terminated)
+; string data (null-terminated)
 message:
   .string "hello world"
 `,
@@ -71,8 +71,8 @@ message:
 
 .org 0x0000
 
-.equ ZERO_CHAR '0'   ; ascii code for '0'
-.equ NEWLINE   '\\n'  ; newline character
+.equ ZERO_CHAR 48    ; ascii code for '0'
+.equ NEWLINE   10    ; newline character
 .equ MAX_COUNT 10    ; count from 0 to 9
 
 main:
@@ -119,7 +119,7 @@ done:
 
 .org 0x0000
 
-.equ PROMPT    '>'   ; prompt character
+.equ PROMPT    62    ; '>' character
 .equ RX_READY  0b10  ; bit 1 = rx ready flag
 
 main:
@@ -164,7 +164,7 @@ echo_loop:
 .org 0x0000
 
 .equ MAX_ITER  10    ; number of fibonacci values
-.equ NEWLINE   '\\n'
+.equ NEWLINE   10
 
 main:
   li sp, $FE00        ; initialize stack
@@ -213,7 +213,7 @@ print_num:
   ; handle zero specially
   cmp r4, r0
   bne extract_digits
-  li r7, '0'
+  li r7, 48            ; '0'
   li r8, UART_TX
   sw r7, 0(r8)
   ret
@@ -230,7 +230,7 @@ mod_loop:
   sub r7, r7, r6
   jmp mod_loop
 got_digit:
-  li r8, '0'
+  li r8, 48            ; '0'
   add r7, r7, r8       ; convert to ascii
   push r7
   inc r5
@@ -258,6 +258,815 @@ print_digits:
 
 print_num_done:
   ret
+`,
+  },
+  {
+    id: "primes",
+    name: "prime sieve",
+    description: "finds prime numbers using sieve of eratosthenes",
+    level: "intermediate",
+    source: `; ============================================
+; prime sieve
+; ============================================
+; finds all prime numbers up to 30 using
+; the sieve of eratosthenes algorithm.
+;
+; concepts: arrays, nested loops, algorithms
+; ============================================
+
+.org 0x0000
+
+.equ LIMIT     30        ; find primes up to this
+.equ SPACE     32
+
+main:
+  li sp, $FE00
+
+  ; initialize sieve (1 = potentially prime)
+  li r1, sieve
+  li r2, LIMIT
+  li r3, 1
+init:
+  sw r3, 0(r1)
+  inc r1
+  dec r2
+  bne init
+
+  ; mark 0 and 1 as not prime
+  li r1, sieve
+  sw r0, 0(r1)
+  sw r0, 1(r1)
+
+  ; sieve algorithm
+  li r1, 2               ; current number
+sieve_loop:
+  li r2, LIMIT
+  cmp r1, r2
+  bge print_results
+
+  ; check if r1 is prime
+  li r2, sieve
+  add r2, r2, r1
+  lw r3, 0(r2)
+  cmp r3, r0
+  beq next_num           ; not prime, skip
+
+  ; mark multiples
+  add r4, r1, r1         ; start at 2*r1
+mark:
+  li r5, LIMIT
+  cmp r4, r5
+  bge next_num
+
+  li r5, sieve
+  add r5, r5, r4
+  sw r0, 0(r5)           ; mark not prime
+
+  add r4, r4, r1
+  jmp mark
+
+next_num:
+  inc r1
+  jmp sieve_loop
+
+print_results:
+  li r1, msg
+  li r2, UART_TX
+msg_loop:
+  lw r3, 0(r1)
+  cmp r3, r0
+  beq print_primes
+  sw r3, 0(r2)
+  inc r1
+  jmp msg_loop
+
+print_primes:
+  li r10, 2              ; start from 2
+pp_loop:
+  li r1, LIMIT
+  cmp r10, r1
+  bge done
+
+  li r1, sieve
+  add r1, r1, r10
+  lw r2, 0(r1)
+  cmp r2, r0
+  beq pp_next
+
+  ; print this prime
+  mov r4, r10
+  push r10
+  call print_num
+  pop r10
+
+  li r1, SPACE
+  li r2, UART_TX
+  sw r1, 0(r2)
+
+pp_next:
+  inc r10
+  jmp pp_loop
+
+done:
+  li r1, 10              ; newline
+  li r2, UART_TX
+  sw r1, 0(r2)
+  halt
+
+; print_num: print r4 as decimal
+print_num:
+  li r5, 0
+  li r6, 10
+  cmp r4, r0
+  bne pn_ext
+  li r7, 48
+  li r8, UART_TX
+  sw r7, 0(r8)
+  ret
+pn_ext:
+  cmp r4, r0
+  beq pn_pr
+  mov r7, r4
+pn_mod:
+  cmp r7, r6
+  blt pn_got
+  sub r7, r7, r6
+  jmp pn_mod
+pn_got:
+  li r8, 48
+  add r7, r7, r8
+  push r7
+  inc r5
+  li r7, 0
+pn_div:
+  cmp r4, r6
+  blt pn_dd
+  sub r4, r4, r6
+  inc r7
+  jmp pn_div
+pn_dd:
+  mov r4, r7
+  jmp pn_ext
+pn_pr:
+  cmp r5, r0
+  beq pn_dn
+  pop r7
+  li r8, UART_TX
+  sw r7, 0(r8)
+  dec r5
+  jmp pn_pr
+pn_dn:
+  ret
+
+msg:
+  .string "primes: "
+
+.align 4
+sieve:
+  .space LIMIT
+`,
+  },
+  {
+    id: "sorting",
+    name: "bubble sort",
+    description: "sorts an array using bubble sort algorithm",
+    level: "intermediate",
+    source: `; ============================================
+; bubble sort
+; ============================================
+; sorts an array of numbers and displays
+; before/after results.
+;
+; concepts: arrays, sorting, nested loops
+; ============================================
+
+.org 0x0000
+
+.equ SIZE      8
+.equ SPACE     32
+.equ NEWLINE   10
+
+main:
+  li sp, $FE00
+
+  ; print "before:"
+  li r1, msg_before
+  li r2, UART_TX
+pb_loop:
+  lw r3, 0(r1)
+  cmp r3, r0
+  beq print_before
+  sw r3, 0(r2)
+  inc r1
+  jmp pb_loop
+
+print_before:
+  li r10, 0
+pb_arr:
+  li r1, SIZE
+  cmp r10, r1
+  beq do_sort
+
+  li r1, array
+  add r1, r1, r10
+  lw r4, 0(r1)
+  push r10
+  call print_num
+  pop r10
+
+  li r1, SPACE
+  li r2, UART_TX
+  sw r1, 0(r2)
+  inc r10
+  jmp pb_arr
+
+do_sort:
+  li r1, NEWLINE
+  li r2, UART_TX
+  sw r1, 0(r2)
+
+  ; bubble sort
+  li r10, SIZE
+  dec r10              ; n-1 passes
+outer:
+  cmp r10, r0
+  beq print_after_msg
+
+  li r11, 0            ; inner index
+  li r12, SIZE
+  sub r12, r12, r10    ; inner limit
+inner:
+  cmp r11, r12
+  bge next_pass
+
+  li r1, array
+  add r1, r1, r11
+  lw r2, 0(r1)         ; arr[i]
+  lw r3, 1(r1)         ; arr[i+1]
+
+  cmp r2, r3
+  ble no_swap
+
+  ; swap
+  sw r3, 0(r1)
+  sw r2, 1(r1)
+
+no_swap:
+  inc r11
+  jmp inner
+
+next_pass:
+  dec r10
+  jmp outer
+
+print_after_msg:
+  li r1, msg_after
+  li r2, UART_TX
+pa_loop:
+  lw r3, 0(r1)
+  cmp r3, r0
+  beq print_after
+  sw r3, 0(r2)
+  inc r1
+  jmp pa_loop
+
+print_after:
+  li r10, 0
+pa_arr:
+  li r1, SIZE
+  cmp r10, r1
+  beq done
+
+  li r1, array
+  add r1, r1, r10
+  lw r4, 0(r1)
+  push r10
+  call print_num
+  pop r10
+
+  li r1, SPACE
+  li r2, UART_TX
+  sw r1, 0(r2)
+  inc r10
+  jmp pa_arr
+
+done:
+  li r1, NEWLINE
+  li r2, UART_TX
+  sw r1, 0(r2)
+  halt
+
+; print_num
+print_num:
+  li r5, 0
+  li r6, 10
+  cmp r4, r0
+  bne pn_ext
+  li r7, 48
+  li r8, UART_TX
+  sw r7, 0(r8)
+  ret
+pn_ext:
+  cmp r4, r0
+  beq pn_pr
+  mov r7, r4
+pn_mod:
+  cmp r7, r6
+  blt pn_got
+  sub r7, r7, r6
+  jmp pn_mod
+pn_got:
+  li r8, 48
+  add r7, r7, r8
+  push r7
+  inc r5
+  li r7, 0
+pn_div:
+  cmp r4, r6
+  blt pn_dd
+  sub r4, r4, r6
+  inc r7
+  jmp pn_div
+pn_dd:
+  mov r4, r7
+  jmp pn_ext
+pn_pr:
+  cmp r5, r0
+  beq pn_dn
+  pop r7
+  li r8, UART_TX
+  sw r7, 0(r8)
+  dec r5
+  jmp pn_pr
+pn_dn:
+  ret
+
+msg_before:
+  .string "before: "
+msg_after:
+  .string "after:  "
+
+array:
+  .word 64, 25, 12, 22, 11, 90, 42, 7
+`,
+  },
+  {
+    id: "animation",
+    name: "spinning bar",
+    description: "ascii spinner animation",
+    level: "intermediate",
+    source: `; ============================================
+; spinning bar animation
+; ============================================
+; a simple spinner animation that uses
+; carriage return to overwrite the line.
+;
+; concepts: carriage return, animation
+; ============================================
+
+.org 0x0000
+
+.equ WAIT_COUNT 150
+
+main:
+  ; print header
+  li r1, header
+  li r2, UART_TX
+header_loop:
+  lw r3, 0(r1)
+  cmp r3, r0
+  beq spin_start
+  sw r3, 0(r2)
+  inc r1
+  jmp header_loop
+
+spin_start:
+  li r10, 0              ; frame counter
+
+spin_loop:
+  ; carriage return to start of line
+  li r1, UART_TX
+  li r2, 13              ; carriage return
+  sw r2, 0(r1)
+
+  ; print "loading "
+  li r3, load_msg
+pr_load:
+  lw r2, 0(r3)
+  cmp r2, r0
+  beq pr_spin
+  sw r2, 0(r1)
+  inc r3
+  jmp pr_load
+
+pr_spin:
+  ; get current frame mod 4
+  mov r2, r10
+  li r3, 0b11
+  and r2, r2, r3         ; r2 = frame % 4
+
+  ; print spinner character
+  li r3, frames
+  add r3, r3, r2
+  lw r4, 0(r3)
+  sw r4, 0(r1)
+
+  ; delay loop
+  li r5, WAIT_COUNT
+wait_outer:
+  li r6, 100
+wait_inner:
+  dec r6
+  bne wait_inner
+  dec r5
+  bne wait_outer
+
+  inc r10
+  jmp spin_loop
+
+header:
+  .string "vt-16 spinner demo\\n\\n"
+
+load_msg:
+  .string "loading "
+
+frames:
+  .word 124, 47, 45, 92
+`,
+  },
+  {
+    id: "bounce",
+    name: "bouncing ball",
+    description: "ball bounces using clear screen",
+    level: "intermediate",
+    source: `; ============================================
+; bouncing ball
+; ============================================
+; watch a ball bounce around! uses clear
+; screen escape sequence for animation.
+;
+; concepts: escape sequences, animation
+; ============================================
+
+.org 0x0000
+
+.equ WIDTH     38
+.equ HEIGHT    10
+.equ WAIT      30
+
+main:
+  ; initial position
+  li r10, 15             ; x
+  li r11, 5              ; y
+  li r12, 1              ; dx
+  li r13, 1              ; dy
+
+anim_loop:
+  ; clear screen: ESC[2J ESC[H
+  li r1, UART_TX
+  li r2, ESC
+  sw r2, 0(r1)
+  li r2, 91              ; '['
+  sw r2, 0(r1)
+  li r2, 50              ; '2'
+  sw r2, 0(r1)
+  li r2, 74              ; 'J'
+  sw r2, 0(r1)
+  li r2, ESC
+  sw r2, 0(r1)
+  li r2, 91              ; '['
+  sw r2, 0(r1)
+  li r2, 72              ; 'H'
+  sw r2, 0(r1)
+
+  ; print y newlines to position vertically
+  mov r3, r11
+print_rows:
+  cmp r3, r0
+  beq print_col
+  li r2, 10              ; newline
+  sw r2, 0(r1)
+  dec r3
+  jmp print_rows
+
+print_col:
+  ; print x spaces to position horizontally
+  mov r3, r10
+print_spaces:
+  cmp r3, r0
+  beq print_ball
+  li r2, 32              ; space
+  sw r2, 0(r1)
+  dec r3
+  jmp print_spaces
+
+print_ball:
+  li r2, 111             ; 'o'
+  sw r2, 0(r1)
+
+  ; update position
+  add r10, r10, r12
+  add r11, r11, r13
+
+  ; bounce off walls
+  cmp r10, r0
+  bgt check_right
+  li r10, 1
+  neg r12, r12
+check_right:
+  li r1, WIDTH
+  cmp r10, r1
+  blt check_top
+  dec r1
+  mov r10, r1
+  neg r12, r12
+check_top:
+  cmp r11, r0
+  bgt check_bottom
+  li r11, 1
+  neg r13, r13
+check_bottom:
+  li r1, HEIGHT
+  cmp r11, r1
+  blt do_delay
+  dec r1
+  mov r11, r1
+  neg r13, r13
+
+do_delay:
+  li r5, WAIT
+wait_outer:
+  li r6, 300
+wait_inner:
+  dec r6
+  bne wait_inner
+  dec r5
+  bne wait_outer
+
+  jmp anim_loop
+`,
+  },
+  {
+    id: "snake",
+    name: "moving dot",
+    description: "simple game - move a dot with wasd keys",
+    level: "intermediate",
+    source: `; ============================================
+; moving dot
+; ============================================
+; use wasd keys to move a dot around the
+; screen. uses clear screen for simplicity.
+;
+; concepts: input, game loop
+; ============================================
+
+.org 0x0000
+
+.equ WIDTH     38
+.equ HEIGHT    10
+.equ RX_READY  0b10
+
+main:
+  ; initial position (center)
+  li r10, 18             ; x
+  li r11, 5              ; y
+
+game_loop:
+  ; clear screen
+  li r1, UART_TX
+  li r2, ESC
+  sw r2, 0(r1)
+  li r2, 91              ; '['
+  sw r2, 0(r1)
+  li r2, 50              ; '2'
+  sw r2, 0(r1)
+  li r2, 74              ; 'J'
+  sw r2, 0(r1)
+  li r2, ESC
+  sw r2, 0(r1)
+  li r2, 91              ; '['
+  sw r2, 0(r1)
+  li r2, 72              ; 'H'
+  sw r2, 0(r1)
+
+  ; print instructions
+  li r3, help
+pr_help:
+  lw r2, 0(r3)
+  cmp r2, r0
+  beq draw_pos
+  sw r2, 0(r1)
+  inc r3
+  jmp pr_help
+
+draw_pos:
+  ; print y newlines
+  mov r3, r11
+  inc r3                 ; offset for help line
+pr_rows:
+  cmp r3, r0
+  beq pr_col
+  li r2, 10
+  sw r2, 0(r1)
+  dec r3
+  jmp pr_rows
+
+pr_col:
+  ; print x spaces
+  mov r3, r10
+pr_sp:
+  cmp r3, r0
+  beq pr_dot
+  li r2, 32
+  sw r2, 0(r1)
+  dec r3
+  jmp pr_sp
+
+pr_dot:
+  li r2, 79              ; 'O'
+  sw r2, 0(r1)
+
+wait_input:
+  li r1, UART_STAT
+  lw r2, 0(r1)
+  li r3, RX_READY
+  and r2, r2, r3
+  beq wait_input
+
+  li r1, UART_RX
+  lw r2, 0(r1)
+
+  ; check wasd
+  li r3, 119             ; 'w'
+  cmp r2, r3
+  bne not_w
+  cmp r11, r0
+  beq game_loop
+  dec r11
+  jmp game_loop
+not_w:
+  li r3, 115             ; 's'
+  cmp r2, r3
+  bne not_s
+  li r4, HEIGHT
+  dec r4
+  cmp r11, r4
+  bge game_loop
+  inc r11
+  jmp game_loop
+not_s:
+  li r3, 97              ; 'a'
+  cmp r2, r3
+  bne not_a
+  cmp r10, r0
+  beq game_loop
+  dec r10
+  jmp game_loop
+not_a:
+  li r3, 100             ; 'd'
+  cmp r2, r3
+  bne game_loop
+  li r4, WIDTH
+  cmp r10, r4
+  bge game_loop
+  inc r10
+  jmp game_loop
+
+help:
+  .string "wasd to move"
+`,
+  },
+  {
+    id: "hexdump",
+    name: "memory hexdump",
+    description: "displays memory in hexadecimal format",
+    level: "advanced",
+    source: `; ============================================
+; memory hexdump
+; ============================================
+; dumps the first 32 words of memory in hex
+; format - see your own program's machine
+; code!
+;
+; concepts: hex conversion, formatting
+; ============================================
+
+.org 0x0000
+
+.equ DUMP_SIZE  32
+.equ NEWLINE    10
+.equ SPACE      32
+.equ COLON      58
+
+main:
+  ; print header
+  li r1, msg
+  li r2, UART_TX
+msg_loop:
+  lw r3, 0(r1)
+  cmp r3, r0
+  beq start_dump
+  sw r3, 0(r2)
+  inc r1
+  jmp msg_loop
+
+start_dump:
+  li r10, 0            ; address
+  li r11, DUMP_SIZE
+
+dump_loop:
+  cmp r10, r11
+  bge done
+
+  ; new line every 8 words
+  mov r1, r10
+  li r2, 0b111
+  and r1, r1, r2
+  cmp r1, r0
+  bne skip_addr
+
+  ; newline (except first)
+  cmp r10, r0
+  beq no_nl
+  li r1, NEWLINE
+  li r2, UART_TX
+  sw r1, 0(r2)
+no_nl:
+
+  ; print address
+  mov r4, r10
+  li r5, 4
+addr_loop:
+  cmp r5, r0
+  beq addr_done
+  srl r6, r4, 12
+  li r7, 0xf
+  and r6, r6, r7
+  li r7, 10
+  cmp r6, r7
+  blt addr_dec
+  li r7, 87            ; 'a' - 10
+  add r6, r6, r7
+  jmp addr_pr
+addr_dec:
+  li r7, 48            ; '0'
+  add r6, r6, r7
+addr_pr:
+  li r7, UART_TX
+  sw r6, 0(r7)
+  sll r4, r4, 4
+  dec r5
+  jmp addr_loop
+
+addr_done:
+  li r1, COLON
+  li r2, UART_TX
+  sw r1, 0(r2)
+  li r1, SPACE
+  sw r1, 0(r2)
+
+skip_addr:
+  ; print word
+  lw r4, 0(r10)
+  li r5, 4
+word_loop:
+  cmp r5, r0
+  beq word_done
+  srl r6, r4, 12
+  li r7, 0xf
+  and r6, r6, r7
+  li r7, 10
+  cmp r6, r7
+  blt word_dec
+  li r7, 87            ; 'a' - 10
+  add r6, r6, r7
+  jmp word_pr
+word_dec:
+  li r7, 48            ; '0'
+  add r6, r6, r7
+word_pr:
+  li r7, UART_TX
+  sw r6, 0(r7)
+  sll r4, r4, 4
+  dec r5
+  jmp word_loop
+
+word_done:
+  li r1, SPACE
+  li r2, UART_TX
+  sw r1, 0(r2)
+
+  inc r10
+  jmp dump_loop
+
+done:
+  li r1, NEWLINE
+  li r2, UART_TX
+  sw r1, 0(r2)
+  halt
+
+msg:
+  .string "hexdump:\\n"
 `,
   },
 ];

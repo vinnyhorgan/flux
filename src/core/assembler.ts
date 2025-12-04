@@ -5,6 +5,8 @@ import {
   ADDR_UART_RX,
   ADDR_UART_STAT,
   ADDR_UART_TX,
+  ADDR_VT_HEIGHT,
+  ADDR_VT_WIDTH,
   BRANCH_ALIASES,
   Condition,
   INSTRUCTION_SET,
@@ -36,9 +38,16 @@ export class AssemblerError extends Error {
  * these map to memory-mapped io registers and system addresses
  */
 const SYSTEM_CONSTANTS: SymbolTable = {
+  // uart (serial terminal)
   UART_TX: ADDR_UART_TX,
   UART_RX: ADDR_UART_RX,
   UART_STAT: ADDR_UART_STAT,
+  // vt-16 terminal info (read-only)
+  VT_WIDTH: ADDR_VT_WIDTH,
+  VT_HEIGHT: ADDR_VT_HEIGHT,
+  // escape sequence codes (for building vt-100 sequences)
+  ESC: 27, // escape character
+  // system
   IVT: ADDR_IVT,
   EPC: ADDR_EPC,
   EFLAGS: ADDR_EFLAGS,
@@ -234,7 +243,7 @@ function resolveSimpleValue(str: string, symbols: SymbolTable): number {
  * calculates the number of machine words an instruction will consume
  * accounts for multi-word expansions of macros
  */
-function getInstructionSize(parts: string[], rawLine: string): number {
+function getInstructionSize(parts: string[], rawLine: string, symbols: SymbolTable): number {
   const mnemonic = parts[0];
 
   if (mnemonic === ".WORD") return parts.length - 1;
@@ -242,8 +251,15 @@ function getInstructionSize(parts: string[], rawLine: string): number {
   if (mnemonic === ".DEFINE" || mnemonic === ".EQU") return 0;
   if (mnemonic === ".ALIGN") return 0; // handled specially
   if (mnemonic === ".SPACE" || mnemonic === ".SKIP") {
-    const count = parseNumericLiteral(parts[1]);
-    return isNaN(count) ? 0 : count;
+    // use evaluateExpression to resolve symbols like .SPACE SIZE
+    try {
+      const count = evaluateExpression(parts[1], symbols);
+      return isNaN(count) ? 0 : count;
+    } catch {
+      // if symbol not yet defined, try numeric literal
+      const count = parseNumericLiteral(parts[1]);
+      return isNaN(count) ? 0 : count;
+    }
   }
   if (mnemonic === ".ASCII" || mnemonic === ".ASCIIZ" || mnemonic === ".STRING") {
     // extract string from raw line to preserve case and spaces
@@ -267,7 +283,19 @@ function getInstructionSize(parts: string[], rawLine: string): number {
  * @returns array of uppercase tokens
  */
 function tokenize(line: string): string[] {
-  const commentIdx = line.indexOf(";");
+  // find comment start, but not inside character literals
+  let commentIdx = -1;
+  let inCharLiteral = false;
+  for (let i = 0; i < line.length; i++) {
+    if (line[i] === "'" && !inCharLiteral) {
+      inCharLiteral = true;
+    } else if (line[i] === "'" && inCharLiteral) {
+      inCharLiteral = false;
+    } else if (line[i] === ";" && !inCharLiteral) {
+      commentIdx = i;
+      break;
+    }
+  }
   const text = commentIdx !== -1 ? line.substring(0, commentIdx) : line;
   return text
     .trim()
@@ -365,9 +393,9 @@ export function assemble(source: string): Uint16Array {
         throw new AssemblerError(i + 1, `duplicate label '${label}'`);
       }
       symbols[label] = pc;
-      if (parts.length > 1) pc += getInstructionSize(parts.slice(1), lines[i]);
+      if (parts.length > 1) pc += getInstructionSize(parts.slice(1), lines[i], symbols);
     } else {
-      pc += getInstructionSize(parts, lines[i]);
+      pc += getInstructionSize(parts, lines[i], symbols);
     }
   }
 
@@ -394,7 +422,7 @@ export function assemble(source: string): Uint16Array {
 
     if (mnemonic === ".ALIGN") {
       if (args.length < 1) throw new AssemblerError(i + 1, "missing alignment value for .ALIGN");
-      const alignment = parseNumericLiteral(args[0]);
+      const alignment = evaluateExpression(args[0], symbols);
       if (isNaN(alignment) || alignment < 1)
         throw new AssemblerError(i + 1, "invalid alignment value");
       while (pc % alignment !== 0) {
@@ -406,7 +434,7 @@ export function assemble(source: string): Uint16Array {
 
     if (mnemonic === ".SPACE" || mnemonic === ".SKIP") {
       if (args.length < 1) throw new AssemblerError(i + 1, `missing count for ${mnemonic}`);
-      const count = parseNumericLiteral(args[0]);
+      const count = evaluateExpression(args[0], symbols);
       if (isNaN(count) || count < 0) throw new AssemblerError(i + 1, "invalid space count");
       for (let j = 0; j < count; j++) {
         binary.push(0);

@@ -85,14 +85,26 @@ export const useEmulator = () => {
           cpu.step();
         }
 
-        // always sync output after execution batch
-        syncState();
+        // always sync output after execution batch - must happen before checking halt
+        if (cpu.stdout.length > 0) {
+          const newChars = cpu.stdout.splice(0);
+          setOutput((prev) => {
+            const combined = [...prev, ...newChars];
+            return combined.length > 4096 ? combined.slice(-4096) : combined;
+          });
+        }
 
         if (cpu.halted) {
           // program finished - force final state update
           setState(cpu.getState());
           setIsRunning(false);
         } else {
+          // throttle state updates
+          const now = Date.now();
+          if (now - lastStateUpdateRef.current > 50) {
+            setState(cpu.getState());
+            lastStateUpdateRef.current = now;
+          }
           frameId = requestAnimationFrame(tick);
         }
       } catch (err) {
@@ -102,12 +114,13 @@ export const useEmulator = () => {
       }
     };
 
-    frameId = requestAnimationFrame(tick);
+    // run first tick immediately to avoid one-frame delay
+    tick();
 
     return () => {
       if (frameId) cancelAnimationFrame(frameId);
     };
-  }, [isRunning, cpu, syncState, breakpoints]);
+  }, [isRunning, cpu, breakpoints, syncState]);
 
   const run = useCallback(() => {
     if (!cpu.halted) {

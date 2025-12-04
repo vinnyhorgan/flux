@@ -5,6 +5,8 @@ import {
   ADDR_UART_RX,
   ADDR_UART_STAT,
   ADDR_UART_TX,
+  ADDR_VT_HEIGHT,
+  ADDR_VT_WIDTH,
   Condition,
   MEMORY_SIZE,
   Opcode,
@@ -84,6 +86,10 @@ export class CPU {
   /** tracks last modified register for ui highlighting */
   private lastRegister: number | null = null;
 
+  /** terminal dimensions (set by ui) */
+  public termWidth: number = 40;
+  public termHeight: number = 12;
+
   constructor() {
     this.memory = new Uint16Array(MEMORY_SIZE);
     this.registers = new Uint16Array(REGISTER_COUNT);
@@ -137,6 +143,8 @@ export class CPU {
       if (addr === ADDR_UART_STAT) return this.stdin.length > 0 ? 0x02 : 0x00;
       if (addr === ADDR_UART_RX) return this.stdin.length > 0 ? this.stdin[0] : 0;
       if (addr === ADDR_UART_TX) return 0; // write-only register
+      if (addr === ADDR_VT_WIDTH) return this.termWidth;
+      if (addr === ADDR_VT_HEIGHT) return this.termHeight;
       return this.memory[addr]; // ivt, epc, eflags, etc.
     }
 
@@ -157,6 +165,8 @@ export class CPU {
       if (addr === ADDR_UART_RX) {
         return this.stdin.shift() || 0; // destructive read - consumes input
       }
+      if (addr === ADDR_VT_WIDTH) return this.termWidth;
+      if (addr === ADDR_VT_HEIGHT) return this.termHeight;
     }
 
     return this.memory[addr];
@@ -165,6 +175,7 @@ export class CPU {
   /**
    * writes a word to memory (with memory-mapped io side effects)
    * writing to uart_tx outputs the character
+   * writing to vt registers controls terminal
    */
   private write(addr: number, val: number): void {
     addr = addr & 0xffff;
@@ -173,6 +184,10 @@ export class CPU {
     if (addr >= ADDR_IVT) {
       if (addr === ADDR_UART_TX) {
         this.stdout.push(val & 0xff);
+        return;
+      }
+      // vt_width and vt_height are read-only, ignore writes
+      if (addr === ADDR_VT_WIDTH || addr === ADDR_VT_HEIGHT) {
         return;
       }
     }

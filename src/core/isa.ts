@@ -42,7 +42,7 @@ export const ADDR_EPC = 0xff01;
 // the cpu saves the flags (z,n,c,v) here.
 export const ADDR_EFLAGS = 0xff02;
 
-// 3. io devices (vt100 terminal)
+// 3. io devices (vt-16 terminal)
 // write-only: sends an ascii char to the display
 export const ADDR_UART_TX = 0xff10;
 // read-only: pops the next ascii char from the keyboard buffer
@@ -50,6 +50,12 @@ export const ADDR_UART_RX = 0xff11;
 // read-only: status register
 // bit 1: rx ready (1 if key is waiting, 0 if buffer empty)
 export const ADDR_UART_STAT = 0xff12;
+
+// 4. vt-16 terminal info (read-only)
+// read-only: terminal width (columns) - 40
+export const ADDR_VT_WIDTH = 0xff20;
+// read-only: terminal height (rows) - 12
+export const ADDR_VT_HEIGHT = 0xff21;
 
 // opcode table (4 bits)
 // arithmetic: add, sub, adc
