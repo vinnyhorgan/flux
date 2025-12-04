@@ -31,6 +31,8 @@ export interface CPUState {
   intEnabled: boolean;
   /** last modified register index for ui highlighting */
   lastDest: number | null;
+  /** total number of interrupts handled */
+  intCount: number;
 }
 
 /**
@@ -77,6 +79,9 @@ export class CPU {
   /** pending interrupt queue */
   private interruptQueue: number[] = [];
 
+  /** total interrupt count for debugging */
+  public interruptCount: number = 0;
+
   /** output buffer for terminal display */
   public stdout: number[] = [];
 
@@ -111,6 +116,7 @@ export class CPU {
     this.halted = false;
     this.interruptsEnabled = true;
     this.interruptQueue = [];
+    this.interruptCount = 0;
     this.stdout = [];
     this.stdin = [];
     this.lastRegister = null;
@@ -455,6 +461,7 @@ export class CPU {
   private handleInterrupt(): void {
     this.interruptQueue.shift();
     this.interruptsEnabled = false;
+    this.interruptCount++;
     this.write(ADDR_EPC, this.pc);
     let flags = 0;
     if (this.z) flags |= 1;
@@ -492,6 +499,7 @@ export class CPU {
       halted: this.halted,
       intEnabled: this.interruptsEnabled,
       lastDest: this.lastRegister,
+      intCount: this.interruptCount,
     };
   }
 }

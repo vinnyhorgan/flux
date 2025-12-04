@@ -1091,8 +1091,7 @@ msg:
 ; pong - paddle game
 ; ============================================
 ; w/s keys to move paddle, bounce the ball
-; demonstrates interrupts, animation, collision
-; uses LJMP for main loop (long jump)
+; demonstrates interrupts, animation
 ; ============================================
 
 .org 0x0000
@@ -1155,7 +1154,7 @@ loop:
   li r2, 72
   sw r2, 0(r1)
 
-  ; draw paddle rows
+  ; draw 14 rows
   li r3, py
   lw r3, 0(r3)
   li r4, 0
@@ -1182,25 +1181,57 @@ re:
   jmp dr
 
 ball:
-  ; cursor to ball: ESC[row;colH
+  ; draw ball at (bx, by)
+  ; ESC[row;colH - row/col are 1-based
   li r2, ESC
   sw r2, 0(r1)
   li r2, 91
   sw r2, 0(r1)
+
+  ; output row (by+1)
   li r3, by
   lw r4, 0(r3)
   inc r4
+  ; tens digit
+  li r5, 10
+  cmp r4, r5
+  blt br1
+  li r6, 49
+  sw r6, 0(r1)
+  sub r4, r4, r5
+br1:
   li r5, 48
   add r4, r4, r5
   sw r4, 0(r1)
+
   li r2, 59
   sw r2, 0(r1)
+
+  ; output col (bx+1) - can be 1-30
   li r3, bx
   lw r4, 0(r3)
   inc r4
+  ; handle tens digit properly
+  li r5, 0               ; tens counter
+col_tens:
+  li r6, 10
+  cmp r4, r6
+  blt col_out
+  sub r4, r4, r6
+  inc r5
+  jmp col_tens
+col_out:
+  ; output tens if > 0
+  cmp r5, r0
+  beq col_units
+  li r6, 48
+  add r5, r5, r6
+  sw r5, 0(r1)
+col_units:
   li r5, 48
   add r4, r4, r5
   sw r4, 0(r1)
+
   li r2, 72
   sw r2, 0(r1)
   li r2, 111             ; 'o'
@@ -1214,7 +1245,7 @@ ball:
   li r2, 72
   sw r2, 0(r1)
 
-  ; update ball position
+  ; update ball
   li r2, bx
   lw r3, 0(r2)
   li r2, by
@@ -1226,27 +1257,27 @@ ball:
   add r3, r3, r5
   add r4, r4, r6
 
-  ; right wall bounce
-  li r7, 78
+  ; right wall (col 29)
+  li r7, 29
   cmp r3, r7
   blt nr
   mov r3, r7
   neg r5, r5
 nr:
-  ; top bounce
+  ; top
   cmp r4, r0
   bgt nt
   li r4, 0
   neg r6, r6
 nt:
-  ; bottom bounce
+  ; bottom (row 13)
   li r7, 13
   cmp r4, r7
   blt nb
   mov r4, r7
   neg r6, r6
 nb:
-  ; paddle collision
+  ; paddle check
   li r7, 1
   cmp r3, r7
   bgt sv
@@ -1259,19 +1290,17 @@ nb:
   add r8, r8, r9
   cmp r4, r8
   bge rs
-  li r3, 1
+  li r3, 2
   neg r5, r5
   jmp sv
 rs:
-  ; missed - reset ball
   cmp r3, r0
   bgt sv
-  li r3, 39
+  li r3, 15
   li r4, 7
   li r5, 1
   li r6, 1
 sv:
-  ; save ball state
   li r2, bx
   sw r3, 0(r2)
   li r2, by
@@ -1282,7 +1311,7 @@ sv:
   sw r6, 0(r2)
 
   ; delay
-  li r7, 12
+  li r7, 8
 d1:
   li r8, 200
 d2:
@@ -1291,9 +1320,9 @@ d2:
   dec r7
   bne d1
 
-  ljmp loop             ; long jump back to start
+  ljmp loop
 
-bx: .word 39
+bx: .word 15
 by: .word 7
 dx: .word 1
 dy: .word 1
@@ -1450,11 +1479,45 @@ m3:
 ; a stack-based calculator
 ; numbers: 0-99, ops: + - * .
 ; example: 3 4 + .   =>  7
+; uses interrupts for keyboard input
 ; ============================================
 
 .org 0x0000
+jmp main
+
+.org 0x0010
+isr:
+  push r1
+  push r2
+  push r3
+  li r1, UART_RX
+  lw r2, 0(r1)
+  li r1, UART_TX
+  sw r2, 0(r1)
+  ; store in buffer
+  li r1, bufptr
+  lw r3, 0(r1)
+  sw r2, 0(r3)
+  inc r3
+  sw r3, 0(r1)
+  ; check for enter
+  li r1, 10
+  cmp r2, r1
+  bne ir2
+  li r1, ready
+  li r2, 1
+  sw r2, 0(r1)
+ir2:
+  pop r3
+  pop r2
+  pop r1
+  rti
+
 main:
   li sp, $FE00
+  li r1, isr
+  li r2, IVT
+  sw r1, 0(r2)
   li r1, msg
   li r2, UART_TX
 pm:
@@ -1465,37 +1528,24 @@ pm:
   inc r1
   jmp pm
 rp:
+  ; reset buffer
+  li r1, bufptr
+  li r2, buf
+  sw r2, 0(r1)
+  li r1, ready
+  sw r0, 0(r1)
+  ; print prompt
   li r1, UART_TX
   li r2, 62
   sw r2, 0(r1)
   li r2, 32
   sw r2, 0(r1)
-  li r10, buf
-  li r11, 0
-rd:
-  li r1, UART_STAT
-rw:
+wt:
+  li r1, ready
   lw r2, 0(r1)
-  li r3, 2
-  and r2, r2, r3
-  beq rw
-  li r1, UART_RX
-  lw r2, 0(r1)
-  li r1, UART_TX
-  sw r2, 0(r1)
-  li r3, 10
-  cmp r2, r3
-  beq ps
-  li r3, 13
-  cmp r2, r3
-  beq ps
-  add r3, r10, r11
-  sw r2, 0(r3)
-  inc r11
-  jmp rd
-ps:
-  add r3, r10, r11
-  sw r0, 0(r3)
+  cmp r2, r0
+  beq wt
+  ; process line
   li r1, UART_TX
   li r2, 10
   sw r2, 0(r1)
@@ -1503,6 +1553,9 @@ ps:
 tk:
   lw r2, 0(r10)
   cmp r2, r0
+  beq rp_jmp
+  li r3, 10
+  cmp r2, r3
   beq rp_jmp
   li r3, 32
   cmp r2, r3
@@ -1558,7 +1611,7 @@ nc:
   cmp r2, r3
   bne uk
   pop r4
-  ; print number
+  ; print number (0-99)
   li r5, 10
   cmp r4, r5
   blt p1
@@ -1609,9 +1662,13 @@ nx:
 rp_jmp:
   ljmp rp
 msg:
-  .string "forth> "
+  .string "forth"
+bufptr:
+  .word buf
+ready:
+  .word 0
 buf:
-  .space 16
+  .space 24
 `,
   },
 ];

@@ -103,6 +103,9 @@ export function Debugger({
               )}
               <span>int</span>
             </div>
+            {state.intCount > 0 && (
+              <span className="text-muted-foreground/50 font-mono text-xs">#{state.intCount}</span>
+            )}
           </div>
         </div>
 

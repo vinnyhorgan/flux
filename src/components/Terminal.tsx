@@ -180,7 +180,8 @@ export function Terminal({
   const [showCursor, setShowCursor] = useState(false);
   const cursorTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // derive terminal state from output using useMemo for immediate updates
+  // derive terminal state from output - processes all characters
+  // but output is capped at 4096 chars so this is bounded
   const termState = useMemo(() => {
     let state = createInitialState();
     for (let i = 0; i < output.length; i++) {
@@ -307,7 +308,7 @@ export function Terminal({
           <pre
             className="text-primary crt-text z-10 m-0 overflow-hidden p-4 font-['VT323']"
             style={{
-              fontSize: fullscreen ? "clamp(20px, 2.8vh, 36px)" : "clamp(12px, 1.8vh, 18px)",
+              fontSize: fullscreen ? "clamp(28px, 4vh, 48px)" : "clamp(12px, 1.8vh, 18px)",
               lineHeight: "1.4",
               letterSpacing: "0.05em",
             }}
