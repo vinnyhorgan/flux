@@ -629,6 +629,21 @@ array:
 .equ WAIT_COUNT 150
 
 main:
+  ; hide cursor: ESC[?25l
+  li r1, UART_TX
+  li r2, ESC
+  sw r2, 0(r1)
+  li r2, 91             ; '['
+  sw r2, 0(r1)
+  li r2, 63             ; '?'
+  sw r2, 0(r1)
+  li r2, 50             ; '2'
+  sw r2, 0(r1)
+  li r2, 53             ; '5'
+  sw r2, 0(r1)
+  li r2, 108            ; 'l'
+  sw r2, 0(r1)
+
   ; print header
   li r1, header
   li r2, UART_TX
@@ -720,6 +735,21 @@ main:
   li r11, 7              ; y
   li r12, 1              ; dx
   li r13, 1              ; dy
+
+  ; hide cursor: ESC[?25l
+  li r1, UART_TX
+  li r2, ESC
+  sw r2, 0(r1)
+  li r2, 91             ; '['
+  sw r2, 0(r1)
+  li r2, 63             ; '?'
+  sw r2, 0(r1)
+  li r2, 50             ; '2'
+  sw r2, 0(r1)
+  li r2, 53             ; '5'
+  sw r2, 0(r1)
+  li r2, 108            ; 'l'
+  sw r2, 0(r1)
 
 anim_loop:
   ; clear screen: ESC[2J ESC[H
@@ -819,6 +849,184 @@ wait_inner:
 `,
   },
   {
+    id: "mandelbrot",
+    name: "mandelbrot",
+    description: "ascii fractal renderer",
+    level: "advanced",
+    source: `; ============================================
+; mandelbrot set renderer
+; ============================================
+; renders mandelbrot using ascii characters
+; simplified fixed-point (4.4 format)
+; ============================================
+
+.org 0x0000
+
+main:
+  li sp, $FE00
+
+  ; hide cursor: ESC[?25l
+  li r1, UART_TX
+  li r2, ESC
+  sw r2, 0(r1)
+  li r2, 91             ; '['
+  sw r2, 0(r1)
+  li r2, 63             ; '?'
+  sw r2, 0(r1)
+  li r2, 50             ; '2'
+  sw r2, 0(r1)
+  li r2, 53             ; '5'
+  sw r2, 0(r1)
+  li r2, 108            ; 'l'
+  sw r2, 0(r1)
+
+  li r1, UART_TX
+  li r10, 0              ; y = 0..14
+
+yloop:
+  li r2, 15
+  cmp r10, r2
+  bge done
+  li r11, 0              ; x = 0..59
+
+xloop:
+  li r2, 60
+  cmp r11, r2
+  bge newline
+
+  ; map to complex plane: c = (cx, cy)
+  ; cx = (x - 45) * 2  range: -90 to 30 (in 4.4: -5.6 to 1.9)
+  ; cy = (y - 7) * 4   range: -28 to 32 (in 4.4: -1.75 to 2)
+  mov r4, r11
+  li r2, 45
+  sub r4, r4, r2
+  sll r4, r4, 1          ; cx in fixed 4.4
+
+  mov r5, r10
+  li r2, 7
+  sub r5, r5, r2
+  sll r5, r5, 2          ; cy in fixed 4.4
+
+  ; iterate z = z^2 + c
+  li r6, 0               ; zx
+  li r7, 0               ; zy
+  li r8, 0               ; iter
+
+iter:
+  li r2, 15
+  cmp r8, r2
+  bge print
+
+  ; zx^2 >> 4
+  mov r2, r6
+  mov r3, r6
+  li r9, 0
+  cmp r2, r0
+  bge sq1p
+  neg r2, r2
+sq1p:
+  cmp r3, r0
+  bge sq1q
+  neg r3, r3
+sq1q:
+  li r12, 0
+sq1m:
+  cmp r3, r0
+  beq sq1d
+  add r12, r12, r2
+  dec r3
+  jmp sq1m
+sq1d:
+  srl r12, r12, 4        ; zx^2
+
+  ; zy^2 >> 4
+  mov r2, r7
+  mov r3, r7
+  cmp r2, r0
+  bge sq2p
+  neg r2, r2
+sq2p:
+  cmp r3, r0
+  bge sq2q
+  neg r3, r3
+sq2q:
+  li r13, 0
+sq2m:
+  cmp r3, r0
+  beq sq2d
+  add r13, r13, r2
+  dec r3
+  jmp sq2m
+sq2d:
+  srl r13, r13, 4        ; zy^2
+
+  ; check |z|^2 > 4 (64 in 4.4)
+  add r14, r12, r13
+  li r2, 64
+  cmp r14, r2
+  bge print
+
+  ; zx*zy >> 4, then *2
+  mov r2, r6
+  mov r3, r7
+  li r14, 0
+  cmp r2, r0
+  bge mxyp
+  neg r2, r2
+  inc r14
+mxyp:
+  cmp r3, r0
+  bge mxyq
+  neg r3, r3
+  inc r14
+mxyq:
+  li r15, 0
+mxym:
+  cmp r3, r0
+  beq mxyd
+  add r15, r15, r2
+  dec r3
+  jmp mxym
+mxyd:
+  srl r15, r15, 3        ; zx*zy*2 >> 4
+  li r2, 1
+  and r14, r14, r2
+  beq mxys
+  neg r15, r15
+mxys:
+  ; new zy = 2*zx*zy + cy
+  add r15, r15, r5
+  ; new zx = zx^2 - zy^2 + cx
+  sub r6, r12, r13
+  add r6, r6, r4
+  mov r7, r15
+
+  inc r8
+  jmp iter
+
+print:
+  li r2, chars
+  add r2, r2, r8
+  lw r2, 0(r2)
+  sw r2, 0(r1)
+  inc r11
+  ljmp xloop
+
+newline:
+  li r2, 10
+  sw r2, 0(r1)
+  inc r10
+  ljmp yloop
+
+done:
+  halt
+
+chars:
+  .word 32, 46, 44, 58, 59, 43, 61, 120
+  .word 88, 36, 38, 35, 64, 37, 77, 77
+`,
+  },
+  {
     id: "snake",
     name: "moving dot",
     description: "simple game - move a dot with wasd keys",
@@ -842,6 +1050,21 @@ main:
   ; initial position (center)
   li r10, 40             ; x
   li r11, 7              ; y
+
+  ; hide cursor: ESC[?25l
+  li r1, UART_TX
+  li r2, ESC
+  sw r2, 0(r1)
+  li r2, 91             ; '['
+  sw r2, 0(r1)
+  li r2, 63             ; '?'
+  sw r2, 0(r1)
+  li r2, 50             ; '2'
+  sw r2, 0(r1)
+  li r2, 53             ; '5'
+  sw r2, 0(r1)
+  li r2, 108            ; 'l'
+  sw r2, 0(r1)
 
 game_loop:
   ; clear screen
@@ -1085,59 +1308,81 @@ msg:
   {
     id: "pong",
     name: "pong",
-    description: "pong - w/s moves paddle",
+    description: "classic pong - w/s keys",
     level: "advanced",
     source: `; ============================================
-; pong - paddle game
+; pong - classic arcade game
 ; ============================================
-; w/s keys to move paddle, bounce the ball
-; demonstrates interrupts, animation
+; w/s to move left paddle
+; simple AI controls right paddle
+; first to miss loses!
 ; ============================================
 
 .org 0x0000
 jmp main
 
+; --- interrupt handler ---
 .org 0x0010
 isr:
   push r1
   push r2
+  push r3
   li r1, UART_RX
   lw r2, 0(r1)
-  li r1, 119             ; 'w'
-  cmp r2, r1
-  bne try_s
-  li r1, py
+  ; check 'w' (move up)
+  li r3, 119
+  cmp r2, r3
+  bne chk_s
+  li r1, p1y
   lw r2, 0(r1)
   cmp r2, r0
   beq iret
   dec r2
   sw r2, 0(r1)
   jmp iret
-try_s:
-  li r1, 115             ; 's'
-  cmp r2, r1
+chk_s:
+  ; check 's' (move down)
+  li r3, 115
+  cmp r2, r3
   bne iret
-  li r1, py
+  li r1, p1y
   lw r2, 0(r1)
-  li r1, 11
-  cmp r2, r1
+  li r3, 11
+  cmp r2, r3
   bge iret
   inc r2
-  li r1, py
   sw r2, 0(r1)
 iret:
+  pop r3
   pop r2
   pop r1
   rti
 
+; --- main program ---
 main:
   li sp, $FE00
+  ; setup interrupt
   li r1, isr
   li r2, IVT
   sw r1, 0(r2)
 
+  ; hide cursor: ESC[?25l
+  li r1, UART_TX
+  li r2, ESC
+  sw r2, 0(r1)
+  li r2, 91             ; '['
+  sw r2, 0(r1)
+  li r2, 63             ; '?'
+  sw r2, 0(r1)
+  li r2, 50             ; '2'
+  sw r2, 0(r1)
+  li r2, 53             ; '5'
+  sw r2, 0(r1)
+  li r2, 108            ; 'l'
+  sw r2, 0(r1)
+
 loop:
-  ; clear screen: ESC[2J ESC[H
+  ; === clear screen ===
   li r1, UART_TX
   li r2, ESC
   sw r2, 0(r1)
@@ -1154,98 +1399,113 @@ loop:
   li r2, 72
   sw r2, 0(r1)
 
-  ; draw 14 rows
-  li r3, py
-  lw r3, 0(r3)
-  li r4, 0
-dr:
-  li r5, 14
-  cmp r4, r5
-  bge ball
-  cmp r4, r3
-  blt np
-  mov r5, r3
-  li r6, 3
-  add r5, r5, r6
-  cmp r4, r5
-  bge np
-  li r2, 124             ; '|'
-  jmp re
-np:
+  ; === draw field (15 rows) ===
+  li r1, UART_TX
+  li r3, p1y
+  lw r3, 0(r3)           ; left paddle y
+  li r4, p2y
+  lw r4, 0(r4)           ; right paddle y
+  li r5, 0               ; row counter
+draw:
+  li r6, 15
+  cmp r5, r6
+  bge upd
+
+  ; left paddle (col 0)
+  cmp r5, r3
+  blt lp_no
+  mov r6, r3
+  li r7, 3
+  add r6, r6, r7
+  cmp r5, r6
+  bge lp_no
+  li r2, 91              ; '['
+  jmp lp_out
+lp_no:
   li r2, 32
-re:
+lp_out:
+  sw r2, 0(r1)
+
+  ; middle field (76 spaces for 80-col terminal)
+  li r6, 76
+mid:
+  cmp r6, r0
+  beq rpad
+  li r2, 32
+  sw r2, 0(r1)
+  dec r6
+  jmp mid
+
+rpad:
+  ; right paddle (col 77)
+  cmp r5, r4
+  blt rp_no
+  mov r6, r4
+  li r7, 3
+  add r6, r6, r7
+  cmp r5, r6
+  bge rp_no
+  li r2, 93              ; ']'
+  jmp rp_out
+rp_no:
+  li r2, 32
+rp_out:
   sw r2, 0(r1)
   li r2, 10
   sw r2, 0(r1)
-  inc r4
-  jmp dr
+  inc r5
+  jmp draw
 
-ball:
-  ; draw ball at (bx, by)
-  ; ESC[row;colH - row/col are 1-based
+upd:
+  ; === draw ball ===
   li r2, ESC
   sw r2, 0(r1)
   li r2, 91
   sw r2, 0(r1)
-
-  ; output row (by+1)
+  ; row
   li r3, by
-  lw r4, 0(r3)
-  inc r4
-  ; tens digit
-  li r5, 10
-  cmp r4, r5
+  lw r3, 0(r3)
+  inc r3
+  li r4, 10
+  cmp r3, r4
   blt br1
-  li r6, 49
-  sw r6, 0(r1)
-  sub r4, r4, r5
+  li r2, 49
+  sw r2, 0(r1)
+  sub r3, r3, r4
 br1:
-  li r5, 48
-  add r4, r4, r5
-  sw r4, 0(r1)
-
+  li r4, 48
+  add r3, r3, r4
+  sw r3, 0(r1)
   li r2, 59
   sw r2, 0(r1)
-
-  ; output col (bx+1) - can be 1-30
+  ; col
   li r3, bx
-  lw r4, 0(r3)
+  lw r3, 0(r3)
+  inc r3
+  li r4, 0
+bc_t:
+  li r5, 10
+  cmp r3, r5
+  blt bc_o
+  sub r3, r3, r5
   inc r4
-  ; handle tens digit properly
-  li r5, 0               ; tens counter
-col_tens:
-  li r6, 10
-  cmp r4, r6
-  blt col_out
-  sub r4, r4, r6
-  inc r5
-  jmp col_tens
-col_out:
-  ; output tens if > 0
-  cmp r5, r0
-  beq col_units
-  li r6, 48
-  add r5, r5, r6
-  sw r5, 0(r1)
-col_units:
+  jmp bc_t
+bc_o:
+  cmp r4, r0
+  beq bc_u
   li r5, 48
   add r4, r4, r5
   sw r4, 0(r1)
-
+bc_u:
+  li r4, 48
+  add r3, r3, r4
+  sw r3, 0(r1)
   li r2, 72
   sw r2, 0(r1)
-  li r2, 111             ; 'o'
+  li r2, 111
   sw r2, 0(r1)
 
-  ; cursor home
-  li r2, ESC
-  sw r2, 0(r1)
-  li r2, 91
-  sw r2, 0(r1)
-  li r2, 72
-  sw r2, 0(r1)
-
-  ; update ball
+  ; === update ball ===
   li r2, bx
   lw r3, 0(r2)
   li r2, by
@@ -1257,50 +1517,61 @@ col_units:
   add r3, r3, r5
   add r4, r4, r6
 
-  ; right wall (col 29)
-  li r7, 29
-  cmp r3, r7
-  blt nr
-  mov r3, r7
-  neg r5, r5
-nr:
-  ; top
+  ; top/bottom bounce
   cmp r4, r0
-  bgt nt
-  li r4, 0
+  bgt no_top
+  li r4, 1
   neg r6, r6
-nt:
-  ; bottom (row 13)
-  li r7, 13
+no_top:
+  li r7, 14
   cmp r4, r7
-  blt nb
-  mov r4, r7
+  blt no_bot
+  li r4, 13
   neg r6, r6
-nb:
-  ; paddle check
+no_bot:
+
+  ; left paddle hit (x=1)
   li r7, 1
   cmp r3, r7
-  bgt sv
-  li r7, py
+  bgt no_lp
+  li r7, p1y
   lw r7, 0(r7)
   cmp r4, r7
-  blt rs
+  blt reset
   mov r8, r7
   li r9, 3
   add r8, r8, r9
   cmp r4, r8
-  bge rs
+  bge reset
   li r3, 2
   neg r5, r5
-  jmp sv
-rs:
-  cmp r3, r0
-  bgt sv
-  li r3, 15
+  jmp save
+no_lp:
+
+  ; right paddle hit (x=76)
+  li r7, 76
+  cmp r3, r7
+  blt save
+  li r7, p2y
+  lw r7, 0(r7)
+  cmp r4, r7
+  blt reset
+  mov r8, r7
+  li r9, 3
+  add r8, r8, r9
+  cmp r4, r8
+  bge reset
+  li r3, 75
+  neg r5, r5
+  jmp save
+
+reset:
+  li r3, 39
   li r4, 7
   li r5, 1
   li r6, 1
-sv:
+
+save:
   li r2, bx
   sw r3, 0(r2)
   li r2, by
@@ -1310,10 +1581,35 @@ sv:
   li r2, dy
   sw r6, 0(r2)
 
-  ; delay
-  li r7, 8
+  ; === AI: move right paddle toward ball ===
+  li r2, p2y
+  lw r7, 0(r2)
+  inc r7                 ; paddle center
+  li r3, by
+  lw r3, 0(r3)
+  cmp r3, r7
+  beq ai_done
+  blt ai_up
+  ; move down
+  lw r7, 0(r2)
+  li r8, 11
+  cmp r7, r8
+  bge ai_done
+  inc r7
+  sw r7, 0(r2)
+  jmp ai_done
+ai_up:
+  lw r7, 0(r2)
+  cmp r7, r0
+  beq ai_done
+  dec r7
+  sw r7, 0(r2)
+ai_done:
+
+  ; === delay ===
+  li r7, 25
 d1:
-  li r8, 200
+  li r8, 250
 d2:
   dec r8
   bne d2
@@ -1322,11 +1618,13 @@ d2:
 
   ljmp loop
 
-bx: .word 15
+; --- data ---
+bx: .word 39
 by: .word 7
 dx: .word 1
 dy: .word 1
-py: .word 5
+p1y: .word 6
+p2y: .word 6
 `,
   },
   {

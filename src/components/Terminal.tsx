@@ -38,6 +38,7 @@ interface TermState {
   screen: number[][];
   cursorX: number;
   cursorY: number;
+  cursorVisible: boolean;
   escapeMode: "none" | "esc" | "csi";
   escapeBuffer: string;
 }
@@ -48,6 +49,7 @@ function createInitialState(): TermState {
     screen: Array.from({ length: TERM_ROWS }, () => Array<number>(TERM_COLS).fill(32)),
     cursorX: 0,
     cursorY: 0,
+    cursorVisible: true,
     escapeMode: "none",
     escapeBuffer: "",
   };
@@ -58,7 +60,7 @@ function createInitialState(): TermState {
  * handles vt-100 escape sequences: ESC[H (home), ESC[2J (clear), ESC[row;colH (position)
  */
 function processChar(state: TermState, char: number): TermState {
-  const { screen, escapeMode, escapeBuffer } = state;
+  const { screen, escapeMode, escapeBuffer, cursorVisible } = state;
   let { cursorX, cursorY } = state;
 
   // escape sequence handling
@@ -77,6 +79,8 @@ function processChar(state: TermState, char: number): TermState {
       // final byte - execute command
       const cmd = String.fromCharCode(char);
       const params = escapeBuffer.split(";").map((p) => parseInt(p, 10) || 0);
+
+      let newCursorVisible = cursorVisible;
 
       if (cmd === "H" || cmd === "f") {
         // cursor position: ESC[row;colH or ESC[H (home)
@@ -111,12 +115,19 @@ function processChar(state: TermState, char: number): TermState {
       } else if (cmd === "D") {
         // cursor back
         cursorX = Math.max(cursorX - (params[0] || 1), 0);
+      } else if (cmd === "l" && escapeBuffer === "?25") {
+        // hide cursor: ESC[?25l
+        newCursorVisible = false;
+      } else if (cmd === "h" && escapeBuffer === "?25") {
+        // show cursor: ESC[?25h
+        newCursorVisible = true;
       }
 
       return {
         screen,
         cursorX,
         cursorY,
+        cursorVisible: newCursorVisible,
         escapeMode: "none",
         escapeBuffer: "",
       };
@@ -160,7 +171,7 @@ function processChar(state: TermState, char: number): TermState {
     cursorY--;
   }
 
-  return { screen, cursorX, cursorY, escapeMode: "none", escapeBuffer: "" };
+  return { screen, cursorX, cursorY, cursorVisible, escapeMode: "none", escapeBuffer: "" };
 }
 
 /**
@@ -171,6 +182,25 @@ function processChar(state: TermState, char: number): TermState {
  * - vt-100 escape sequences (cursor positioning, clear screen)
  * - phosphor crt effects
  */
+// global cursor visibility state - shared across all Terminal instances
+// since they render the same output buffer
+let globalCursorHidden = false;
+let globalLastOutputLength = 0;
+
+/** process output and update global cursor state (called outside render) */
+function updateGlobalCursorState(outputLength: number, cursorVisibleFromState: boolean): boolean {
+  if (outputLength === 0) {
+    globalCursorHidden = false;
+    globalLastOutputLength = 0;
+  } else if (outputLength > globalLastOutputLength) {
+    if (!cursorVisibleFromState) {
+      globalCursorHidden = true;
+    }
+  }
+  globalLastOutputLength = outputLength;
+  return !globalCursorHidden;
+}
+
 export function Terminal({
   output,
   isRunning = false,
@@ -178,6 +208,7 @@ export function Terminal({
   fullscreen = false,
 }: TerminalProps & { fullscreen?: boolean }) {
   const [showCursor, setShowCursor] = useState(false);
+  const [cursorAllowed, setCursorAllowed] = useState(true);
   const cursorTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // derive terminal state from output - processes all characters
@@ -190,6 +221,12 @@ export function Terminal({
     return state;
   }, [output]);
 
+  // update global cursor state in effect (not during render)
+  useEffect(() => {
+    const allowed = updateGlobalCursorState(output.length, termState.cursorVisible);
+    setCursorAllowed(allowed);
+  }, [output.length, termState.cursorVisible]);
+
   // reset cursor when output is cleared
   useEffect(() => {
     if (output.length === 0) {
@@ -197,21 +234,24 @@ export function Terminal({
     }
   }, [output.length]);
 
-  // cursor visibility
+  // cursor visibility - only show cursor when running AND cursorVisible allows it
   useEffect(() => {
-    if (isRunning) {
+    if (isRunning && cursorAllowed) {
       setShowCursor(true);
       if (cursorTimeoutRef.current) {
         clearTimeout(cursorTimeoutRef.current);
         cursorTimeoutRef.current = null;
       }
-    } else if (showCursor) {
+    } else if (!isRunning && showCursor) {
       cursorTimeoutRef.current = setTimeout(() => setShowCursor(false), 2000);
       return () => {
         if (cursorTimeoutRef.current) clearTimeout(cursorTimeoutRef.current);
       };
+    } else if (!cursorAllowed) {
+      // if escape sequence hid cursor, respect that
+      setShowCursor(false);
     }
-  }, [isRunning, showCursor]);
+  }, [isRunning, showCursor, cursorAllowed]);
 
   // render screen as text lines
   const renderedScreen = termState.screen.map((row) => {
@@ -308,14 +348,14 @@ export function Terminal({
           <pre
             className="text-primary crt-text z-10 m-0 overflow-hidden p-4 font-['VT323']"
             style={{
-              fontSize: fullscreen ? "clamp(28px, 4vh, 48px)" : "clamp(12px, 1.8vh, 18px)",
+              fontSize: fullscreen ? "clamp(20px, 3.2vh, 26px)" : "clamp(10px, 1.4vh, 14px)",
               lineHeight: "1.4",
               letterSpacing: "0.05em",
             }}
           >
             {renderedScreen.map((line, y) => (
               <div key={y} className="whitespace-pre">
-                {y === termState.cursorY && showCursor ? (
+                {y === termState.cursorY && showCursor && cursorAllowed ? (
                   <>
                     {line.substring(0, termState.cursorX)}
                     <span
