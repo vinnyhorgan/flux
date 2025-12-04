@@ -234,7 +234,7 @@ export default function App() {
 
           {viewMode === "TERMINAL" && (
             <div className="animate-in fade-in h-full w-full bg-black duration-200">
-              <Terminal output={output} isRunning={isRunning} onClear={clearOutput} />
+              <Terminal output={output} isRunning={isRunning} onClear={clearOutput} fullscreen />
             </div>
           )}
 

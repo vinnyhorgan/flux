@@ -68,9 +68,11 @@ const PSEUDO_OPS: Record<string, boolean> = {
   DEC: true,
   RET: true,
   JMP: true,
+  LJMP: true, // long jump to any address
   HALT: true,
   RTI: true,
   CALL: true,
+  LCALL: true, // long call to any address
 };
 
 /**
@@ -271,6 +273,8 @@ function getInstructionSize(parts: string[], rawLine: string, symbols: SymbolTab
 
   if (["LI", "PUSH", "POP", "NOT"].includes(mnemonic)) return 2;
   if (mnemonic === "CALL") return 3;
+  if (mnemonic === "LJMP") return 3; // long jump: LUI + ADDI + JALR
+  if (mnemonic === "LCALL") return 5; // long call: LI lr (2) + LI temp (2) + JALR (1)
   if (mnemonic.endsWith(":")) return 0;
   return 1;
 }
@@ -563,6 +567,22 @@ function encodeInstruction(
         const off = resolveOffset(args[0], symbols, pc);
         return [encodeB(Condition.AL, off)];
       }
+      case "LJMP": {
+        // long jump: li r13, target; jalr r0, r13
+        // uses r13 as temp register (convention: r13 is scratch)
+        const target = evaluateExpression(args[0], symbols);
+        let upper = (target >>> 8) & 0xff;
+        let lower = target & 0xff;
+        if (lower > 127) {
+          upper = (upper + 1) & 0xff;
+          lower = lower - 256;
+        }
+        return [
+          encodeJ(Opcode.LUI, 13, upper),
+          encodeJ(Opcode.ADDI, 13, lower & 0xff),
+          encodeR(Opcode.JALR, 0, 13, 0),
+        ];
+      }
       case "CALL": {
         // call label -> li lr, ret_addr; jmp label
         // call expands to 3 words: lui lr, hi; addi lr, lo; b target
@@ -577,11 +597,38 @@ function encodeInstruction(
         }
         // branch offset is relative to pc+2 (the branch instruction itself)
         const off = target - (pc + 2 + 1);
-        if (off < -128 || off > 127) throw new Error(`call target too far: ${off}`);
+        if (off < -128 || off > 127) {
+          throw new Error(`call target too far (offset ${off}). Use LCALL for far calls`);
+        }
         return [
           encodeJ(Opcode.LUI, R_LINK, upper),
           encodeJ(Opcode.ADDI, R_LINK, lower & 0xff),
           encodeB(Condition.AL, off),
+        ];
+      }
+      case "LCALL": {
+        // long call: li lr, ret_addr; li r13, target; jalr r0, r13
+        // expands to 5 words total
+        const target = evaluateExpression(args[0], symbols);
+        const retAddr = pc + 5;
+        let retUpper = (retAddr >>> 8) & 0xff;
+        let retLower = retAddr & 0xff;
+        if (retLower > 127) {
+          retUpper = (retUpper + 1) & 0xff;
+          retLower = retLower - 256;
+        }
+        let targetUpper = (target >>> 8) & 0xff;
+        let targetLower = target & 0xff;
+        if (targetLower > 127) {
+          targetUpper = (targetUpper + 1) & 0xff;
+          targetLower = targetLower - 256;
+        }
+        return [
+          encodeJ(Opcode.LUI, R_LINK, retUpper),
+          encodeJ(Opcode.ADDI, R_LINK, retLower & 0xff),
+          encodeJ(Opcode.LUI, 13, targetUpper),
+          encodeJ(Opcode.ADDI, 13, targetLower & 0xff),
+          encodeR(Opcode.JALR, 0, 13, 0),
         ];
       }
     }
@@ -669,7 +716,9 @@ function parseMem(str: string, symbols: SymbolTable): { offset: number; reg: num
 function resolveOffset(str: string, symbols: SymbolTable, pc: number): number {
   const target = evaluateExpression(str, symbols);
   const offset = target - (pc + 1);
-  if (offset < -128 || offset > 127) throw new Error(`branch offset ${offset} out of range`);
+  if (offset < -128 || offset > 127) {
+    throw new Error(`branch offset ${offset} out of range (-128 to 127). Use LJMP for far jumps`);
+  }
   return offset;
 }
 

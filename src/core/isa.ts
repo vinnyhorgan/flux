@@ -172,10 +172,14 @@ export const PSEUDO_OPS: Record<string, PseudoOpDef> = {
   CMP: { mnemonic: "CMP", mapping: "SUB r0, rs, rt" },
   // negates rs, stores in rd
   NEG: { mnemonic: "NEG", mapping: "SUB rd, r0, rs" },
-  // unconditional jump to label
+  // unconditional jump to label (short range: ±127 words)
   JMP: { mnemonic: "JMP", mapping: "B AL, label" },
-  // call subroutine (saves return address in lr)
+  // long unconditional jump to any address (uses r13 as temp)
+  LJMP: { mnemonic: "LJMP", mapping: "LI r13, target; JALR r0, r13" },
+  // call subroutine (saves return address in lr, short range)
   CALL: { mnemonic: "CALL", mapping: "LI lr, ret_addr; JMP label" },
+  // long call subroutine (any address, uses r13 as temp)
+  LCALL: { mnemonic: "LCALL", mapping: "LI lr, ret_addr; LI r13, target; JALR r0, r13" },
   // return from subroutine
   RET: { mnemonic: "RET", mapping: "JALR r0, r15" },
   // test rs and rt, sets flags accordingly

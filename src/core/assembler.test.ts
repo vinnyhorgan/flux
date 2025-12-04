@@ -1002,3 +1002,68 @@ func: RET
     expect(binary[1] & 0xff).toBe(3);
   });
 });
+
+describe("Assembler - Long Jump Instructions", () => {
+  it("should expand LJMP to LI r13 + JALR", () => {
+    const source = `
+      LJMP target
+      HALT
+target: HALT
+    `;
+    const binary = assemble(source);
+    // LJMP expands to 3 words: LUI r13, ADDI r13, JALR
+    expect(binary.length).toBe(5); // LJMP=3, HALT=1, HALT=1
+
+    // First instruction: LUI r13, upper(4)
+    expect((binary[0] >> 12) & 0xf).toBe(Opcode.LUI);
+    expect((binary[0] >> 8) & 0xf).toBe(13); // r13
+
+    // Second instruction: ADDI r13, lower(4)
+    expect((binary[1] >> 12) & 0xf).toBe(Opcode.ADDI);
+    expect((binary[1] >> 8) & 0xf).toBe(13); // r13
+
+    // Third instruction: JALR r0, r13
+    expect((binary[2] >> 12) & 0xf).toBe(Opcode.JALR);
+    expect((binary[2] >> 8) & 0xf).toBe(0); // rd = r0
+    expect((binary[2] >> 4) & 0xf).toBe(13); // rs = r13
+  });
+
+  it("should handle LJMP to far address", () => {
+    const source = `
+      .org 0x0000
+      LJMP far_target
+      .org 0x1000
+far_target: HALT
+    `;
+    const binary = assemble(source);
+    // Target is at 0x1000, LI should load that address
+    // LUI r13, 0x10
+    expect(binary[0] & 0xff).toBe(0x10);
+    // ADDI r13, 0x00
+    expect(binary[1] & 0xff).toBe(0x00);
+  });
+
+  it("should expand LCALL to LI lr + LI r13 + JALR", () => {
+    const source = `
+      LCALL far_func
+      HALT
+      .org 0x0500
+far_func: RET
+    `;
+    const binary = assemble(source);
+    // LCALL expands to 5 words
+    // Return address is PC+5 = 5 (0x0005)
+
+    // First two instructions: LI lr, 5
+    expect((binary[0] >> 8) & 0xf).toBe(15); // lr = r15
+    expect((binary[1] >> 8) & 0xf).toBe(15); // lr = r15
+
+    // Next two instructions: LI r13, 0x0500
+    expect((binary[2] >> 8) & 0xf).toBe(13); // r13
+    expect((binary[3] >> 8) & 0xf).toBe(13); // r13
+    expect(binary[2] & 0xff).toBe(0x05); // upper byte
+
+    // Last instruction: JALR r0, r13
+    expect((binary[4] >> 12) & 0xf).toBe(Opcode.JALR);
+  });
+});

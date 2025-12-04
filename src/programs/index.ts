@@ -710,14 +710,14 @@ frames:
 
 .org 0x0000
 
-.equ WIDTH     38
-.equ HEIGHT    10
+.equ WIDTH     80
+.equ HEIGHT    15
 .equ WAIT      30
 
 main:
   ; initial position
-  li r10, 15             ; x
-  li r11, 5              ; y
+  li r10, 40             ; x
+  li r11, 7              ; y
   li r12, 1              ; dx
   li r13, 1              ; dy
 
@@ -764,36 +764,48 @@ print_ball:
   li r2, 111             ; 'o'
   sw r2, 0(r1)
 
+  ; move cursor to home so it doesn't flash around
+  li r2, ESC
+  sw r2, 0(r1)
+  li r2, 91              ; '['
+  sw r2, 0(r1)
+  li r2, 72              ; 'H'
+  sw r2, 0(r1)
+
   ; update position
   add r10, r10, r12
   add r11, r11, r13
 
-  ; bounce off walls
+  ; bounce off left wall (x <= 0)
   cmp r10, r0
   bgt check_right
-  li r10, 1
+  li r10, 0
   neg r12, r12
 check_right:
+  ; bounce off right wall (x >= WIDTH-1)
   li r1, WIDTH
+  dec r1
   cmp r10, r1
   blt check_top
-  dec r1
   mov r10, r1
   neg r12, r12
 check_top:
+  ; bounce off top wall (y <= 0)
   cmp r11, r0
   bgt check_bottom
-  li r11, 1
+  li r11, 0
   neg r13, r13
 check_bottom:
+  ; bounce off bottom wall (y >= HEIGHT-1)
   li r1, HEIGHT
+  dec r1
   cmp r11, r1
   blt do_delay
-  dec r1
   mov r11, r1
   neg r13, r13
 
 do_delay:
+  li r1, UART_TX
   li r5, WAIT
 wait_outer:
   li r6, 300
@@ -822,14 +834,14 @@ wait_inner:
 
 .org 0x0000
 
-.equ WIDTH     38
-.equ HEIGHT    10
+.equ WIDTH     80
+.equ HEIGHT    14        ; 15 rows minus 1 for help text
 .equ RX_READY  0b10
 
 main:
   ; initial position (center)
-  li r10, 18             ; x
-  li r11, 5              ; y
+  li r10, 40             ; x
+  li r11, 7              ; y
 
 game_loop:
   ; clear screen
@@ -901,7 +913,7 @@ wait_input:
   cmp r2, r3
   bne not_w
   cmp r11, r0
-  beq game_loop
+  beq game_loop          ; at top, can't go up
   dec r11
   jmp game_loop
 not_w:
@@ -909,9 +921,9 @@ not_w:
   cmp r2, r3
   bne not_s
   li r4, HEIGHT
-  dec r4
+  dec r4                 ; max y = HEIGHT - 1
   cmp r11, r4
-  bge game_loop
+  bge game_loop          ; at bottom, can't go down
   inc r11
   jmp game_loop
 not_s:
@@ -919,7 +931,7 @@ not_s:
   cmp r2, r3
   bne not_a
   cmp r10, r0
-  beq game_loop
+  beq game_loop          ; at left, can't go left
   dec r10
   jmp game_loop
 not_a:
@@ -927,8 +939,9 @@ not_a:
   cmp r2, r3
   bne game_loop
   li r4, WIDTH
+  dec r4                 ; max x = WIDTH - 1
   cmp r10, r4
-  bge game_loop
+  bge game_loop          ; at right, can't go right
   inc r10
   jmp game_loop
 
@@ -1067,6 +1080,538 @@ done:
 
 msg:
   .string "hexdump:\\n"
+`,
+  },
+  {
+    id: "pong",
+    name: "pong",
+    description: "pong - w/s moves paddle",
+    level: "advanced",
+    source: `; ============================================
+; pong - paddle game
+; ============================================
+; w/s keys to move paddle, bounce the ball
+; demonstrates interrupts, animation, collision
+; uses LJMP for main loop (long jump)
+; ============================================
+
+.org 0x0000
+jmp main
+
+.org 0x0010
+isr:
+  push r1
+  push r2
+  li r1, UART_RX
+  lw r2, 0(r1)
+  li r1, 119             ; 'w'
+  cmp r2, r1
+  bne try_s
+  li r1, py
+  lw r2, 0(r1)
+  cmp r2, r0
+  beq iret
+  dec r2
+  sw r2, 0(r1)
+  jmp iret
+try_s:
+  li r1, 115             ; 's'
+  cmp r2, r1
+  bne iret
+  li r1, py
+  lw r2, 0(r1)
+  li r1, 11
+  cmp r2, r1
+  bge iret
+  inc r2
+  li r1, py
+  sw r2, 0(r1)
+iret:
+  pop r2
+  pop r1
+  rti
+
+main:
+  li sp, $FE00
+  li r1, isr
+  li r2, IVT
+  sw r1, 0(r2)
+
+loop:
+  ; clear screen: ESC[2J ESC[H
+  li r1, UART_TX
+  li r2, ESC
+  sw r2, 0(r1)
+  li r2, 91
+  sw r2, 0(r1)
+  li r2, 50
+  sw r2, 0(r1)
+  li r2, 74
+  sw r2, 0(r1)
+  li r2, ESC
+  sw r2, 0(r1)
+  li r2, 91
+  sw r2, 0(r1)
+  li r2, 72
+  sw r2, 0(r1)
+
+  ; draw paddle rows
+  li r3, py
+  lw r3, 0(r3)
+  li r4, 0
+dr:
+  li r5, 14
+  cmp r4, r5
+  bge ball
+  cmp r4, r3
+  blt np
+  mov r5, r3
+  li r6, 3
+  add r5, r5, r6
+  cmp r4, r5
+  bge np
+  li r2, 124             ; '|'
+  jmp re
+np:
+  li r2, 32
+re:
+  sw r2, 0(r1)
+  li r2, 10
+  sw r2, 0(r1)
+  inc r4
+  jmp dr
+
+ball:
+  ; cursor to ball: ESC[row;colH
+  li r2, ESC
+  sw r2, 0(r1)
+  li r2, 91
+  sw r2, 0(r1)
+  li r3, by
+  lw r4, 0(r3)
+  inc r4
+  li r5, 48
+  add r4, r4, r5
+  sw r4, 0(r1)
+  li r2, 59
+  sw r2, 0(r1)
+  li r3, bx
+  lw r4, 0(r3)
+  inc r4
+  li r5, 48
+  add r4, r4, r5
+  sw r4, 0(r1)
+  li r2, 72
+  sw r2, 0(r1)
+  li r2, 111             ; 'o'
+  sw r2, 0(r1)
+
+  ; cursor home
+  li r2, ESC
+  sw r2, 0(r1)
+  li r2, 91
+  sw r2, 0(r1)
+  li r2, 72
+  sw r2, 0(r1)
+
+  ; update ball position
+  li r2, bx
+  lw r3, 0(r2)
+  li r2, by
+  lw r4, 0(r2)
+  li r2, dx
+  lw r5, 0(r2)
+  li r2, dy
+  lw r6, 0(r2)
+  add r3, r3, r5
+  add r4, r4, r6
+
+  ; right wall bounce
+  li r7, 78
+  cmp r3, r7
+  blt nr
+  mov r3, r7
+  neg r5, r5
+nr:
+  ; top bounce
+  cmp r4, r0
+  bgt nt
+  li r4, 0
+  neg r6, r6
+nt:
+  ; bottom bounce
+  li r7, 13
+  cmp r4, r7
+  blt nb
+  mov r4, r7
+  neg r6, r6
+nb:
+  ; paddle collision
+  li r7, 1
+  cmp r3, r7
+  bgt sv
+  li r7, py
+  lw r7, 0(r7)
+  cmp r4, r7
+  blt rs
+  mov r8, r7
+  li r9, 3
+  add r8, r8, r9
+  cmp r4, r8
+  bge rs
+  li r3, 1
+  neg r5, r5
+  jmp sv
+rs:
+  ; missed - reset ball
+  cmp r3, r0
+  bgt sv
+  li r3, 39
+  li r4, 7
+  li r5, 1
+  li r6, 1
+sv:
+  ; save ball state
+  li r2, bx
+  sw r3, 0(r2)
+  li r2, by
+  sw r4, 0(r2)
+  li r2, dx
+  sw r5, 0(r2)
+  li r2, dy
+  sw r6, 0(r2)
+
+  ; delay
+  li r7, 12
+d1:
+  li r8, 200
+d2:
+  dec r8
+  bne d2
+  dec r7
+  bne d1
+
+  ljmp loop             ; long jump back to start
+
+bx: .word 39
+by: .word 7
+dx: .word 1
+dy: .word 1
+py: .word 5
+`,
+  },
+  {
+    id: "typewriter",
+    name: "typewriter",
+    description: "interrupt-driven echo demo",
+    level: "advanced",
+    source: `; ============================================
+; typewriter - interrupt echo demo
+; ============================================
+; demonstrates keyboard interrupts.
+; characters you type appear instantly.
+; ============================================
+
+.org 0x0000
+jmp main
+
+.org 0x0010
+isr:
+  push r1
+  push r2
+  li r1, UART_RX
+  lw r2, 0(r1)
+  li r1, UART_TX
+  sw r2, 0(r1)
+  pop r2
+  pop r1
+  rti
+
+main:
+  li sp, $FE00
+  li r1, isr
+  li r2, IVT
+  sw r1, 0(r2)
+  li r1, msg
+  li r2, UART_TX
+pr:
+  lw r3, 0(r1)
+  cmp r3, r0
+  beq wt
+  sw r3, 0(r2)
+  inc r1
+  jmp pr
+wt:
+  jmp wt
+
+msg:
+  .string "typewriter ready...\\ntype anything:\\n"
+`,
+  },
+  {
+    id: "calc",
+    name: "adder",
+    description: "adds two single-digit numbers",
+    level: "advanced",
+    source: `; ============================================
+; simple adder
+; ============================================
+; enter two single digits, see their sum
+; ============================================
+
+.org 0x0000
+main:
+  li sp, $FE00
+  li r1, m1
+  li r2, UART_TX
+p1:
+  lw r3, 0(r1)
+  cmp r3, r0
+  beq g1
+  sw r3, 0(r2)
+  inc r1
+  jmp p1
+g1:
+  li r1, UART_STAT
+w1:
+  lw r2, 0(r1)
+  li r3, 2
+  and r2, r2, r3
+  beq w1
+  li r1, UART_RX
+  lw r10, 0(r1)
+  li r1, UART_TX
+  sw r10, 0(r1)
+  li r2, 48
+  sub r10, r10, r2
+  li r1, m2
+p2:
+  lw r3, 0(r1)
+  cmp r3, r0
+  beq g2
+  li r2, UART_TX
+  sw r3, 0(r2)
+  inc r1
+  jmp p2
+g2:
+  li r1, UART_STAT
+w2:
+  lw r2, 0(r1)
+  li r3, 2
+  and r2, r2, r3
+  beq w2
+  li r1, UART_RX
+  lw r11, 0(r1)
+  li r1, UART_TX
+  sw r11, 0(r1)
+  li r2, 48
+  sub r11, r11, r2
+  add r10, r10, r11
+  li r1, m3
+p3:
+  lw r3, 0(r1)
+  cmp r3, r0
+  beq pr
+  li r2, UART_TX
+  sw r3, 0(r2)
+  inc r1
+  jmp p3
+pr:
+  li r2, UART_TX
+  li r5, 10
+  cmp r10, r5
+  blt pd
+  li r6, 49
+  sw r6, 0(r2)
+  sub r10, r10, r5
+pd:
+  li r5, 48
+  add r10, r10, r5
+  sw r10, 0(r2)
+  li r5, 10
+  sw r5, 0(r2)
+  halt
+m1:
+  .string "a: "
+m2:
+  .string "\\nb: "
+m3:
+  .string "\\na+b="
+`,
+  },
+  {
+    id: "forth",
+    name: "mini forth",
+    description: "forth calculator: 3 4 + . (try it!)",
+    level: "advanced",
+    source: `; ============================================
+; mini forth interpreter
+; ============================================
+; a stack-based calculator
+; numbers: 0-99, ops: + - * .
+; example: 3 4 + .   =>  7
+; ============================================
+
+.org 0x0000
+main:
+  li sp, $FE00
+  li r1, msg
+  li r2, UART_TX
+pm:
+  lw r3, 0(r1)
+  cmp r3, r0
+  beq rp
+  sw r3, 0(r2)
+  inc r1
+  jmp pm
+rp:
+  li r1, UART_TX
+  li r2, 62
+  sw r2, 0(r1)
+  li r2, 32
+  sw r2, 0(r1)
+  li r10, buf
+  li r11, 0
+rd:
+  li r1, UART_STAT
+rw:
+  lw r2, 0(r1)
+  li r3, 2
+  and r2, r2, r3
+  beq rw
+  li r1, UART_RX
+  lw r2, 0(r1)
+  li r1, UART_TX
+  sw r2, 0(r1)
+  li r3, 10
+  cmp r2, r3
+  beq ps
+  li r3, 13
+  cmp r2, r3
+  beq ps
+  add r3, r10, r11
+  sw r2, 0(r3)
+  inc r11
+  jmp rd
+ps:
+  add r3, r10, r11
+  sw r0, 0(r3)
+  li r1, UART_TX
+  li r2, 10
+  sw r2, 0(r1)
+  li r10, buf
+tk:
+  lw r2, 0(r10)
+  cmp r2, r0
+  beq rp_jmp
+  li r3, 32
+  cmp r2, r3
+  bne ns
+  inc r10
+  jmp tk
+ns:
+  li r3, 48
+  cmp r2, r3
+  blt nn
+  li r3, 58
+  cmp r2, r3
+  blt dn
+nn:
+  li r3, 43
+  cmp r2, r3
+  bne na
+  pop r4
+  pop r5
+  add r4, r5, r4
+  push r4
+  inc r10
+  jmp tk
+na:
+  li r3, 45
+  cmp r2, r3
+  bne nb
+  pop r4
+  pop r5
+  sub r4, r5, r4
+  push r4
+  inc r10
+  jmp tk
+nb:
+  li r3, 42
+  cmp r2, r3
+  bne nc
+  pop r4
+  pop r5
+  li r6, 0
+ml:
+  cmp r4, r0
+  beq mx
+  add r6, r6, r5
+  dec r4
+  jmp ml
+mx:
+  push r6
+  inc r10
+  jmp tk
+nc:
+  li r3, 46
+  cmp r2, r3
+  bne uk
+  pop r4
+  ; print number
+  li r5, 10
+  cmp r4, r5
+  blt p1
+  li r5, 49
+  li r1, UART_TX
+  sw r5, 0(r1)
+  li r5, 10
+  sub r4, r4, r5
+p1:
+  li r5, 48
+  add r4, r4, r5
+  li r1, UART_TX
+  sw r4, 0(r1)
+  li r4, 32
+  sw r4, 0(r1)
+  inc r10
+  jmp tk
+uk:
+  inc r10
+  jmp tk
+dn:
+  li r4, 0
+nm:
+  lw r2, 0(r10)
+  li r3, 48
+  cmp r2, r3
+  blt nx
+  li r3, 58
+  cmp r2, r3
+  bge nx
+  mov r5, r4
+  li r6, 9
+nl:
+  cmp r6, r0
+  beq nd
+  add r4, r4, r5
+  dec r6
+  jmp nl
+nd:
+  li r3, 48
+  sub r2, r2, r3
+  add r4, r4, r2
+  inc r10
+  jmp nm
+nx:
+  push r4
+  jmp tk
+rp_jmp:
+  ljmp rp
+msg:
+  .string "forth> "
+buf:
+  .space 16
 `,
   },
 ];

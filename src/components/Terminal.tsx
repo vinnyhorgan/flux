@@ -14,9 +14,9 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 
-/** terminal dimensions - 40x12 for a nice 10:3 horizontal aspect ratio */
-const TERM_COLS = 40;
-const TERM_ROWS = 12;
+/** terminal dimensions - 80x15 standard terminal size */
+const TERM_COLS = 80;
+const TERM_ROWS = 15;
 
 /** escape sequence codes */
 const ESC = 27;
@@ -167,11 +167,16 @@ function processChar(state: TermState, char: number): TermState {
  * vt-16 terminal emulator
  *
  * features:
- * - 40x12 character grid display
+ * - 80x15 character grid display
  * - vt-100 escape sequences (cursor positioning, clear screen)
  * - phosphor crt effects
  */
-export function Terminal({ output, isRunning = false, onClear }: TerminalProps) {
+export function Terminal({
+  output,
+  isRunning = false,
+  onClear,
+  fullscreen = false,
+}: TerminalProps & { fullscreen?: boolean }) {
   const [showCursor, setShowCursor] = useState(false);
   const cursorTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -220,13 +225,19 @@ export function Terminal({ output, isRunning = false, onClear }: TerminalProps) 
   return (
     <div className="flex h-full w-full flex-col font-mono">
       {/* header */}
-      <div className="border-primary/10 flex h-10 shrink-0 items-center justify-between border-b bg-black/40 px-4 backdrop-blur-sm">
+      <div
+        className={`border-primary/10 flex shrink-0 items-center justify-between border-b bg-black/40 px-4 backdrop-blur-sm ${fullscreen ? "h-12" : "h-10"}`}
+      >
         <div className="flex items-center gap-2.5">
-          <SquareTerminal size={18} className="text-primary" />
-          <span className="text-muted-foreground font-mono text-sm font-bold tracking-wide lowercase">
+          <SquareTerminal size={fullscreen ? 20 : 18} className="text-primary" />
+          <span
+            className={`text-muted-foreground font-mono font-bold tracking-wide lowercase ${fullscreen ? "text-base" : "text-sm"}`}
+          >
             vt-16 terminal
           </span>
-          <span className="text-muted-foreground/50 font-mono text-xs">
+          <span
+            className={`text-muted-foreground/50 font-mono ${fullscreen ? "text-sm" : "text-xs"}`}
+          >
             {TERM_COLS}×{TERM_ROWS}
           </span>
         </div>
@@ -240,7 +251,7 @@ export function Terminal({ output, isRunning = false, onClear }: TerminalProps) 
                 title="clear output"
               >
                 <Trash2
-                  size={16}
+                  size={fullscreen ? 18 : 16}
                   strokeWidth={2.5}
                   className="transition-transform duration-300 group-hover:rotate-12"
                 />
@@ -271,10 +282,10 @@ export function Terminal({ output, isRunning = false, onClear }: TerminalProps) 
           {/* status indicator */}
           <div className="flex items-center gap-2.5">
             <div
-              className={`h-2.5 w-2.5 rounded-full transition-all duration-300 ${isRunning ? "bg-primary animate-pulse shadow-[0_0_8px_var(--primary)]" : "bg-muted-foreground/30"}`}
+              className={`rounded-full transition-all duration-300 ${fullscreen ? "h-3 w-3" : "h-2.5 w-2.5"} ${isRunning ? "bg-primary animate-pulse shadow-[0_0_8px_var(--primary)]" : "bg-muted-foreground/30"}`}
             />
             <span
-              className={`font-mono text-sm font-bold tracking-wide lowercase transition-colors duration-300 ${isRunning ? "text-primary" : "text-muted-foreground/50"}`}
+              className={`font-mono font-bold tracking-wide lowercase transition-colors duration-300 ${fullscreen ? "text-base" : "text-sm"} ${isRunning ? "text-primary" : "text-muted-foreground/50"}`}
             >
               {isRunning ? "online" : "offline"}
             </span>
@@ -284,20 +295,20 @@ export function Terminal({ output, isRunning = false, onClear }: TerminalProps) 
 
       {/* screen container - centers the terminal display */}
       <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-black/90 p-4">
-        {/* crt screen wrapper - fixed aspect ratio container with border */}
-        <div className="crt-screen border-primary/30 relative h-full max-h-full w-full max-w-3xl rounded-sm border-2 shadow-[inset_0_0_30px_rgba(0,0,0,0.8)]">
+        {/* crt screen wrapper - sized to fit content with border */}
+        <div className="crt-screen border-primary/30 relative rounded-sm border-2 shadow-[inset_0_0_30px_rgba(0,0,0,0.8)]">
           <div className="crt-glow" />
           <div className="crt-scanlines" />
           <div className="crt-vignette" />
           <div className="crt-flicker" />
           <div className="crt-bulge" />
 
-          {/* character grid - fills the container */}
+          {/* character grid */}
           <pre
-            className="text-primary crt-text absolute inset-0 z-10 m-0 overflow-hidden p-4 font-['VT323']"
+            className="text-primary crt-text z-10 m-0 overflow-hidden p-4 font-['VT323']"
             style={{
-              fontSize: "clamp(14px, 2.5vh, 24px)",
-              lineHeight: "1.5",
+              fontSize: fullscreen ? "clamp(20px, 2.8vh, 36px)" : "clamp(12px, 1.8vh, 18px)",
+              lineHeight: "1.4",
               letterSpacing: "0.05em",
             }}
           >

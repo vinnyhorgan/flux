@@ -87,8 +87,8 @@ export class CPU {
   private lastRegister: number | null = null;
 
   /** terminal dimensions (set by ui) */
-  public termWidth: number = 40;
-  public termHeight: number = 12;
+  public termWidth: number = 80;
+  public termHeight: number = 15;
 
   constructor() {
     this.memory = new Uint16Array(MEMORY_SIZE);
